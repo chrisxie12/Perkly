@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Pencil, Plus, Users } from "lucide-react";
+import { CalendarDays, Pencil, Plus, Users } from "lucide-react";
 import { AreaShell, PageTitle } from "@/components/layout/area-shell";
 import { EmptyState } from "@/components/shared/states";
 import { buttonVariants } from "@/components/ui/button";
@@ -31,6 +31,9 @@ export default async function OrganisationHome({ params, searchParams }: PagePro
       <div className="mb-6 flex flex-wrap gap-3">
         <Link href={`/organise/${org.id}/posts/new`} className={buttonVariants()}>
           <Plus aria-hidden /> New post
+        </Link>
+        <Link href={`/organise/${org.id}/events`} className={buttonVariants({ variant: "secondary" })}>
+          <CalendarDays aria-hidden /> Events
         </Link>
         {manager && (
           <>

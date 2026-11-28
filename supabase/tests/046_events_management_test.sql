@@ -242,6 +242,16 @@ select tests.as_user(:'padmin', 'aal2');
 select public.admin_save_event_category('gaming', 'Gaming', 95);
 select is(jsonb_array_length(public.event_categories()), 14, 'Perqly admins add more');
 
+-- The editor's private fields (20261128090000).
+select tests.as_user(:'e1');
+select public.save_event(null, :'org', (select data from ev_base) || '{"title": "Online meetup", "format": "online", "online_link": "https://meet.example/x"}') as online \gset
+select is(public.event_for_editor(:'online') ->> 'online_link', 'https://meet.example/x', 'editors read the private link to edit it');
+select is(public.event_for_editor(:'online') ->> 'helpers', null, 'but not the door helpers (owners and admins only)');
+select tests.as_user(:'s1');
+select is(jsonb_array_length(public.event_for_editor(:'online') -> 'helpers'), 0, 'owners see the helper list');
+select tests.as_user(:'s2');
+select is(public.event_for_editor(:'online'), null, 'students get nothing');
+
 -- Every change is in the audit log.
 select tests.as_postgres();
 select ok((select count(*) from public.audit_logs where entity_type = 'campus_event' and action in

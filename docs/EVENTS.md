@@ -15,6 +15,30 @@ Migrations, in order:
 
 Rollback: `supabase/rollback/events_pr_a_down.sql` is never run automatically (see its header).
 
+## PR B: admin and organiser screens
+
+- **Admin → Events** (`/admin/events`, Perqly admins with two-factor):
+  - Overview cards, the next 7 days, and a list you can search, filter (school, category, status, when) and sort.
+  - New event: for Perqly at a school (its Perqly organisation is made on first use) or for any verified organisation.
+- **Organisers** (`/organise/<org>/events`): the same list, form and management page for their own organisation's events.
+- **Event page** (shared, `src/features/events/components/event-manager.tsx`), with tabs:
+  - Overview: the numbers, an announcement, reschedule, ticket prices and cancel.
+  - Registrations: approve or decline (with a note), the waitlist in order, and everyone else with their answers.
+  - Attendance, and Analytics: plain bars from real counts.
+  - Questions and door helpers.
+  - Buttons for publish, back to draft, complete (optionally marking no-shows), archive, duplicate and delete draft.
+- **Form** (`event-form.tsx`):
+  - Basics, date and time (in the event's timezone, converted to UTC on the server), place (in person, online or hybrid), registration, reminders and contact.
+  - A published event's time is locked: use Reschedule, which tells everyone.
+- **CSV export:** `/api/events/<id>/export`. The database decides who may export, and logs and rate-limits it. Cells starting with `= + - @` are defused.
+- **The door:**
+  - Every event's door page now works for free events too.
+  - It scans the new QR or the old code, and has a "find by name" fallback.
+  - Door helpers find their events at `/student/campus/door`. A link shows on Campus → Events when they have one.
+- **New migration** `20261128090000_events_editor.sql`: `event_for_editor`, which gives managers the private online link and settings, and the helper list to owners and admins.
+
+Not in PR B: the student screens (PR C); the conference agenda, speaker and sponsor editors, and the reminder runner (PR D); the audience editor (who beyond the school) and poster images.
+
 ## Decisions
 
 - **Perqly-run events** belong to an organisation of the new kind `perqly`, one per school, created by `admin_perqly_organisation`.

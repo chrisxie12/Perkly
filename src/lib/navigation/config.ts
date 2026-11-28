@@ -149,6 +149,7 @@ export const ROUTE_RULES: Rule[] = [
   { path: "/admin/staff*", allow: (n) => canManagePlatform(n.ctx), reason: "Only Perqly admins see staff." },
   { path: "/admin/audit*", allow: (n) => canManagePlatform(n.ctx), reason: "Only Perqly admins read the audit log." },
   { path: "/admin/settings*", allow: (n) => canManagePlatform(n.ctx), reason: "Only Perqly admins see platform settings." },
+  { path: "/admin/events*", allow: (n) => canManagePlatform(n.ctx), reason: "Only Perqly admins manage events here." },
   // Campus (C1)
   {
     path: "/admin/campus/organisations*",
@@ -357,6 +358,7 @@ function adminNav(n: NavContext): AreaNav {
   const ratingReports = item("rating-reports", "Rating reports", "/admin/rating-reports", "star", ["/admin/rating-reports*"]);
   const audit = item("audit", "Audit logs", "/admin/audit", "scroll", ["/admin/audit*"]);
   const settings = item("settings", "Settings", "/admin/settings", "settings", ["/admin/settings*"]);
+  const events = item("events", "Events", "/admin/events", "calendar", ["/admin/events*"]);
   // Perqly admins verify students for any school (D16); the review queue lives in the school area.
   const reviews = item("reviews", "Student reviews", "/institution/reviews", "inbox", ["/institution/reviews*"]);
   const canReview = n.ctx.delegatedInstitutions.length > 0;
@@ -369,6 +371,8 @@ function adminNav(n: NavContext): AreaNav {
       label: "Activity",
       items: [...(support ? [redemptions, disputes, studentReports, chatReports, ratingReports, reports] : []), ...(admin ? [audit] : [])],
     },
+    // Events can be set up before Campus launches, so this group shows for admins either way.
+    { label: "Events", items: admin ? [events] : [] },
     {
       // Shown once Campus is switched on; before that the pages are reached by address.
       label: "Campus",

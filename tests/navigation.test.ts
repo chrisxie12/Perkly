@@ -86,9 +86,10 @@ describe("menus by role", () => {
       "Rating reports",
       "Reports",
       "Audit logs",
+      "Events",
       "Settings",
     ]);
-    expect(nav.groups.map((g) => g.label)).toEqual([null, "Partners", "People", "Activity", null]);
+    expect(nav.groups.map((g) => g.label)).toEqual([null, "Partners", "People", "Activity", "Events", null]);
   });
 
   it("shows Student resources to admins only, not support staff", () => {
@@ -113,7 +114,9 @@ describe("menus by role", () => {
 
   it("keeps the sidebar groups for Perqly admins", () => {
     const nav = navFor("admin", staff("super_admin"));
-    expect(nav.groups.map((g) => g.label)).toEqual([null, "Partners", "People", "Activity", null]);
+    expect(nav.groups.map((g) => g.label)).toEqual([null, "Partners", "People", "Activity", "Events", null]);
+    // Support staff don't manage events.
+    expect(navFor("admin", staff("support")).groups.map((g) => g.label)).not.toContain("Events");
   });
 
   it("hides staff-only pages from lower Perqly roles", () => {

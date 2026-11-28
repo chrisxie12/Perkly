@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, ChevronLeft } from "lucide-react";
+import { getScannableEvents } from "@/features/events/queries";
+import { CalendarDays, ChevronLeft, ScanLine } from "lucide-react";
 import { AreaShell, PageTitle } from "@/components/layout/area-shell";
 import { EmptyState } from "@/components/shared/states";
 import { buttonVariants } from "@/components/ui/button";
@@ -65,12 +66,21 @@ export default async function CampusEventsPage({ searchParams }: PageProps<"/stu
     );
   }
   const cursor = decodeCursor((await searchParams).after);
-  const [upcoming, mine] = await Promise.all([getUpcomingEvents(cursor), cursor ? Promise.resolve([]) : getMyEvents()]);
+  const [upcoming, mine, scannable] = await Promise.all([
+    getUpcomingEvents(cursor),
+    cursor ? Promise.resolve([]) : getMyEvents(),
+    cursor ? Promise.resolve([]) : getScannableEvents(),
+  ]);
   const next = nextEventCursor(upcoming);
   return (
     <AreaShell area="student">
       {back}
       <PageTitle title="Events" description="What's coming up at your school, soonest first. Times are Ghana time." />
+      {scannable.length > 0 && (
+        <Link href="/student/campus/door" className={cn(buttonVariants({ variant: "secondary" }), "mb-6")}>
+          <ScanLine aria-hidden /> Door check-in ({scannable.length})
+        </Link>
+      )}
       {mine.length > 0 && (
         <section aria-labelledby="going" className="mb-8">
           <h2 id="going" className="mb-3 font-display text-xl font-bold">
