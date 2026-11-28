@@ -15,7 +15,7 @@ export default async function OrganisationEventsPage({ params, searchParams }: P
   const { org: id } = await params;
   const org = await getOrganisationForEditor(id);
   if (!org) return <NotManaging />;
-  const { params: p, filters } = listFilters(await searchParams);
+  const { params: p, filters } = await listFilters(await searchParams);
   const [all, categories] = await Promise.all([getManagedEvents(filters), getEventCategories()]);
   const base = `/organise/${org.id}/events`;
   return (

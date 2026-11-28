@@ -11,7 +11,7 @@ import { formatInZone } from "@/features/events/time";
 export const metadata: Metadata = { title: "Events", robots: { index: false, follow: false } };
 
 export default async function AdminEventsPage({ searchParams }: PageProps<"/admin/events">) {
-  const { params, filters } = listFilters(await searchParams);
+  const { params, filters } = await listFilters(await searchParams);
   const overview = await getEventsOverview();
   if (!overview) {
     return (
