@@ -1,35 +1,12 @@
 import Link from "next/link";
 import { CalendarDays, MapPin, Monitor, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
-import { STATUS_LABEL, formatLabel, percent, typeLabel, type EventAnalytics, type EventsOverview, type ManageCard } from "../model";
+import { formatLabel, percent, typeLabel, type EventAnalytics, type EventsOverview, type ManageCard } from "../model";
 import { formatInZone } from "../time";
-
-const STATUS_TONE: Record<string, string> = {
-  draft: "bg-ink-100 text-ink-700",
-  published: "bg-blue-50 text-blue-700",
-  registration_open: "bg-green-50 text-success",
-  registration_closed: "bg-orange-100 text-orange-800",
-  full: "bg-orange-100 text-orange-800",
-  cancelled: "bg-red-50 text-red-700",
-  completed: "bg-ink-100 text-ink-700",
-  archived: "bg-ink-100 text-ink-500",
-};
+import { EventStatusBadge } from "./event-status-badge";
 
 /** The status every screen shows, as the database worked it out. */
-export function StatusBadge({ status, className }: { status: string; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
-        STATUS_TONE[status] ?? STATUS_TONE.draft,
-        className,
-      )}
-    >
-      {STATUS_LABEL[status] ?? status}
-    </span>
-  );
-}
+export { EventStatusBadge as StatusBadge };
 
 /** The admin overview cards. Real counts only; the attendance rate counts events where the door scanned tickets. */
 export function OverviewCards({ o }: { o: EventsOverview }) {
@@ -71,7 +48,7 @@ export function ManageRow({ e, href }: { e: ManageCard; href: string }) {
             {e.category ? ` · ${e.category}` : ""} · {typeLabel(e.event_type)}
           </p>
         </div>
-        <StatusBadge status={e.status} />
+        <EventStatusBadge status={e.status} />
       </div>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-700">
         <span className="inline-flex items-center gap-1.5">

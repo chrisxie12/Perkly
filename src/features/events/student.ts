@@ -117,7 +117,7 @@ export type DiscoverFilters = {
   category?: string;
   format?: string;
   price?: "free" | "paid";
-  when?: "week" | "month";
+  when?: "today" | "weekend" | "week" | "month";
 };
 
 /** The searchParams of the discovery page, cleaned. Unknown values are dropped. */
@@ -137,7 +137,7 @@ export function readDiscoverFilters(sp: Record<string, string | string[] | undef
     ...(category && /^[a-z0-9-]{2,40}$/.test(category) ? { category } : {}),
     ...(format && ["physical", "online", "hybrid"].includes(format) ? { format } : {}),
     ...(price === "free" || price === "paid" ? { price } : {}),
-    ...(when === "week" || when === "month" ? { when } : {}),
+    ...(when === "today" || when === "weekend" || when === "week" || when === "month" ? { when } : {}),
   };
 }
 
