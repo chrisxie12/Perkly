@@ -143,7 +143,12 @@ export function EventForm({
             "Optional. https:// only.",
           )}
           {canFeature &&
-            check("featured", "Feature this event", ev?.featured ?? false, "Shown first on the student events page. Perqly admins only.")}
+            check(
+              "featured",
+              "Feature this event",
+              ev?.featured ?? false,
+              "Shown in the Featured row at the top of the student events page. Perqly admins only.",
+            )}
         </>,
       )}
 

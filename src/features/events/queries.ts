@@ -28,6 +28,7 @@ import {
   type MyEventTab,
   type StudentEventPage,
 } from "./student";
+import { dateRange } from "./discovery";
 
 // Every function here goes through the database's own checks: what comes back is only what
 // the caller may see. A null means "not allowed or not found".
@@ -135,23 +136,33 @@ export async function getStudentEventPage(postId: string): Promise<StudentEventP
 
 export type DiscoverCursor = { at: string; id: string };
 
-/** Events the student may attend, soonest first, 30 at a time. Reads the clock: call after connection(). */
-export async function discoverEvents(filters: DiscoverFilters, after?: DiscoverCursor | null): Promise<EventCard[]> {
-  if (!hasSupabaseEnv()) return [];
-  const now = Date.now();
+export type Loaded<T> = { ok: true; data: T } | { ok: false };
+
+/**
+ * Events the student may attend, soonest first, 30 at a time. `featured` asks only for featured
+ * ones. Reads the clock: call after connection(). `ok: false` means the database didn't answer,
+ * so the page can say so instead of "no events".
+ */
+export async function discoverEvents(
+  filters: DiscoverFilters,
+  after?: DiscoverCursor | null,
+  options: { featured?: boolean } = {},
+): Promise<Loaded<EventCard[]>> {
+  if (!hasSupabaseEnv()) return { ok: true, data: [] };
   const supabase = await createClient();
-  const p: Record<string, string> = {};
+  const p: Record<string, string | boolean> = { ...dateRange(filters.when, Date.now()) };
   if (filters.q) p.q = filters.q;
   if (filters.category) p.category = filters.category;
   if (filters.format) p.format = filters.format;
   if (filters.price) p.price = filters.price;
-  if (filters.when) p.to = new Date(now + (filters.when === "week" ? 7 : 31) * 86_400_000).toISOString();
+  if (options.featured) p.featured = true;
   const { data, error } = await supabase.rpc("discover_events", {
     p_filters: p,
     ...(after ? { p_after_at: after.at, p_after_id: after.id } : {}),
   });
-  if (error) return [];
-  return z.array(eventCardSchema).parse(data ?? []);
+  if (error) return { ok: false };
+  const parsed = z.array(eventCardSchema).safeParse(data ?? []);
+  return parsed.success ? { ok: true, data: parsed.data } : { ok: false };
 }
 
 export async function getMyRegistrations(tab: MyEventTab): Promise<EventCard[]> {

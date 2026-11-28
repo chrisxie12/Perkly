@@ -9,7 +9,7 @@ import { getCampusEnabled } from "@/features/campus/queries";
 import { CampusClosed } from "@/features/campus/components/campus-closed";
 import { getMyRegistrations } from "@/features/events/queries";
 import { MY_EVENT_TABS, isMyEventTab } from "@/features/events/student";
-import { StudentEventCard } from "@/features/events/components/student-event-card";
+import { EventCard } from "@/features/events/components/event-card";
 
 export const metadata: Metadata = { title: "My events", robots: { index: false } };
 
@@ -56,10 +56,10 @@ export default async function MyEventsPage({ searchParams }: PageProps<"/student
           }
         />
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {events.map((card) => (
             <li key={card.post_id}>
-              <StudentEventCard card={card} />
+              <EventCard card={card} />
             </li>
           ))}
         </ul>

@@ -12,6 +12,7 @@ const badgeVariants = cva(
         ink: "bg-ink-900 text-white",
         outline: "text-ink-700 ring-1 ring-ink-300 ring-inset",
         success: "bg-green-50 text-success",
+        danger: "bg-red-50 text-red-700",
         example: "bg-white/90 text-ink-700 ring-1 ring-ink-300 ring-inset",
       },
     },
