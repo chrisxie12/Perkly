@@ -6,16 +6,7 @@ import { hasSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrors } from "@/features/auth/schemas";
 import type { FormState } from "@/features/auth/types";
-import {
-  campusErrorMessage,
-  cedisToPesewas,
-  commentFormSchema,
-  eventFormSchema,
-  eventSchema,
-  parseLocalTime,
-  ticketPriceFormSchema,
-  type CampusEvent,
-} from "./schemas";
+import { campusErrorMessage, cedisToPesewas, commentFormSchema, eventFormSchema, parseLocalTime, ticketPriceFormSchema } from "./schemas";
 
 // Comments (C2) and events (C3). Each action calls one database function, which checks
 // the caller, their school, their role, the switches and the limits. No notifications.
@@ -76,18 +67,6 @@ export async function hideComment(_prev: FormState, formData: FormData): Promise
 
 // Events --------------------------------------------------------------------------------------
 
-export async function setRsvp(postId: string, going: boolean): Promise<{ ok: true; event: CampusEvent } | { ok: false; message: string }> {
-  if (!uuid.safeParse(postId).success) return { ok: false, message: "Reload the page and try again." };
-  if (!hasSupabaseEnv()) return { ok: false, message: "This isn't available in this environment yet." };
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("set_rsvp", { p_post_id: postId, p_going: going === true });
-  if (error) return { ok: false, message: campusErrorMessage(error.message) };
-  const event = eventSchema.safeParse(data);
-  if (!event.success) return { ok: false, message: "Something went wrong. Try again." };
-  revalidatePost(postId);
-  return { ok: true, event: event.data };
-}
-
 export async function saveEventDetails(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = eventFormSchema.safeParse({
     postId: text(formData.get("postId")),
@@ -128,18 +107,6 @@ export async function removeEventDetails(_prev: FormState, formData: FormData): 
 }
 
 // Tickets: a student price paid at the door -------------------------------------------------
-
-export async function takeTicket(postId: string): Promise<{ ok: true; event: CampusEvent } | { ok: false; message: string }> {
-  if (!uuid.safeParse(postId).success) return { ok: false, message: "Reload the page and try again." };
-  if (!hasSupabaseEnv()) return { ok: false, message: "This isn't available in this environment yet." };
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("take_event_ticket", { p_post_id: postId });
-  if (error) return { ok: false, message: campusErrorMessage(error.message) };
-  const event = eventSchema.safeParse(data);
-  if (!event.success) return { ok: false, message: "Something went wrong. Try again." };
-  revalidatePost(postId);
-  return { ok: true, event: event.data };
-}
 
 export async function saveTicketPrices(_prev: FormState, formData: FormData): Promise<FormState> {
   const sold = formData.get("ticketed") === "on";

@@ -2,18 +2,17 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { FriendsGoing } from "@/features/friends/components/friends-going";
 import Link from "next/link";
-import { AlertTriangle, ChevronLeft, ExternalLink, PlayCircle } from "lucide-react";
+import { AlertTriangle, CalendarDays, ChevronLeft, ExternalLink, MapPin, PlayCircle, Ticket } from "lucide-react";
 import { AreaShell } from "@/components/layout/area-shell";
 import { EmptyState } from "@/components/shared/states";
 import { buttonVariants } from "@/components/ui/button";
 import { getCampusEnabled, getEventDetail, getPostDetail, signCampusMedia } from "@/features/campus/queries";
-import { formatPostTime, postKindLabel } from "@/features/campus/schemas";
+import { formatEventTime, formatPostTime, postKindLabel } from "@/features/campus/schemas";
 import { OrganisationAvatar } from "@/features/campus/components/post-card";
 import { OrganisationBadge } from "@/features/campus/components/organisation-badge";
 import { PostButtons } from "@/features/campus/components/post-buttons";
 import { CampusClosed } from "@/features/campus/components/campus-closed";
 import { Comments } from "@/features/campus/components/comments";
-import { EventBlock } from "@/features/campus/components/event-block";
 
 export const metadata: Metadata = { title: "Campus post", robots: { index: false } };
 
@@ -64,11 +63,30 @@ export default async function CampusPostPage({ params }: PageProps<"/student/cam
           </p>
         )}
         <h1 className="text-display-sm mt-4 font-display font-extrabold">{post.title}</h1>
-        {event && <EventBlock postId={post.id} event={event} />}
         {event && (
-          <Suspense fallback={null}>
-            <FriendsGoing postId={post.id} />
-          </Suspense>
+          <section aria-label="Event" className="mt-5 rounded-2xl bg-blue-50 p-4 text-ink-900">
+            <p className="flex items-start gap-2 font-semibold">
+              <CalendarDays className="mt-0.5 size-5 shrink-0 text-blue-600" aria-hidden />
+              {formatEventTime(event.starts_at, event.ends_at)}
+            </p>
+            <p className="mt-1 flex items-start gap-2">
+              <MapPin className="mt-0.5 size-5 shrink-0 text-blue-600" aria-hidden />
+              {event.venue}
+            </p>
+            <Suspense fallback={null}>
+              <FriendsGoing postId={post.id} />
+            </Suspense>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <Link href={`/student/campus/events/${post.id}`} className={buttonVariants({ size: "sm" })}>
+                {event.i_am_going ? "View event" : "Event details and registration"}
+              </Link>
+              {event.my_ticket && event.my_ticket.status !== "cancelled" && (
+                <Link href={`/student/campus/tickets/${post.id}`} className={buttonVariants({ size: "sm", variant: "secondary" })}>
+                  <Ticket aria-hidden /> {event.my_ticket.status === "checked_in" ? "You're in" : "Show my ticket"}
+                </Link>
+              )}
+            </div>
+          </section>
         )}
         <p className="mt-3 text-lg leading-relaxed whitespace-pre-line text-ink-800">{post.body}</p>
         {post.media.length > 0 && (

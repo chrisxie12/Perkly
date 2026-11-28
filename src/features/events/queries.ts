@@ -20,6 +20,14 @@ import {
   type ManageCard,
   type ScannableEvent,
 } from "./model";
+import {
+  eventCardSchema,
+  studentEventPageSchema,
+  type DiscoverFilters,
+  type EventCard,
+  type MyEventTab,
+  type StudentEventPage,
+} from "./student";
 
 // Every function here goes through the database's own checks: what comes back is only what
 // the caller may see. A null means "not allowed or not found".
@@ -111,4 +119,45 @@ export async function getCampuses(institutionId: string): Promise<{ id: string; 
   const supabase = await createClient();
   const { data } = await supabase.from("campuses").select("id, name").eq("institution_id", institutionId).order("name");
   return (data ?? []) as { id: string; name: string }[];
+}
+
+// Students ----------------------------------------------------------------------------------------
+
+/** The event as a student sees it: only what they may see, with their own registration. */
+export async function getStudentEventPage(postId: string): Promise<StudentEventPage | null> {
+  if (!hasSupabaseEnv() || !z.uuid().safeParse(postId).success) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("event_page", { p_post_id: postId });
+  if (error || !data) return null;
+  const parsed = studentEventPageSchema.safeParse(data);
+  return parsed.success ? parsed.data : null;
+}
+
+export type DiscoverCursor = { at: string; id: string };
+
+/** Events the student may attend, soonest first, 30 at a time. Reads the clock: call after connection(). */
+export async function discoverEvents(filters: DiscoverFilters, after?: DiscoverCursor | null): Promise<EventCard[]> {
+  if (!hasSupabaseEnv()) return [];
+  const now = Date.now();
+  const supabase = await createClient();
+  const p: Record<string, string> = {};
+  if (filters.q) p.q = filters.q;
+  if (filters.category) p.category = filters.category;
+  if (filters.format) p.format = filters.format;
+  if (filters.price) p.price = filters.price;
+  if (filters.when) p.to = new Date(now + (filters.when === "week" ? 7 : 31) * 86_400_000).toISOString();
+  const { data, error } = await supabase.rpc("discover_events", {
+    p_filters: p,
+    ...(after ? { p_after_at: after.at, p_after_id: after.id } : {}),
+  });
+  if (error) return [];
+  return z.array(eventCardSchema).parse(data ?? []);
+}
+
+export async function getMyRegistrations(tab: MyEventTab): Promise<EventCard[]> {
+  if (!hasSupabaseEnv()) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_event_registrations", { p_tab: tab });
+  if (error) return [];
+  return z.array(eventCardSchema).parse(data ?? []);
 }

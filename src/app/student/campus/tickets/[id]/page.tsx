@@ -32,7 +32,7 @@ export default async function TicketPage({ params }: PageProps<"/student/campus/
   const free = ticket.student_price === 0;
   return (
     <AreaShell area="student">
-      <Link href={`/student/campus/posts/${post.id}`} className="mb-4 inline-flex items-center gap-1 font-semibold text-blue-600">
+      <Link href={`/student/campus/events/${post.id}`} className="mb-4 inline-flex items-center gap-1 font-semibold text-blue-600">
         <ChevronLeft className="size-5" aria-hidden /> Event
       </Link>
       <article className="mx-auto max-w-sm overflow-hidden rounded-[2rem] bg-[#0B1220] text-white shadow-lift">

@@ -34,7 +34,7 @@ export function StatusBadge({ status, className }: { status: string; className?:
 /** The admin overview cards. Real counts only; the attendance rate counts events where the door scanned tickets. */
 export function OverviewCards({ o }: { o: EventsOverview }) {
   const cards: [string, string, string][] = [
-    ["Upcoming", `${o.upcoming}`, `${o.total} events in all`],
+    ["Upcoming", `${o.upcoming}`, `${o.total} event${o.total === 1 ? "" : "s"} in all`],
     ["Published", `${o.published}`, `${o.draft} draft${o.draft === 1 ? "" : "s"}`],
     ["Completed", `${o.completed}`, `${o.cancelled} cancelled`],
     ["Registrations", `${o.registrations}`, `${o.confirmed} confirmed`],
