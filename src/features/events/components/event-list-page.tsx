@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Plus } from "lucide-react";
 import { EmptyState } from "@/components/shared/states";
 import { buttonVariants } from "@/components/ui/button";
@@ -110,8 +111,12 @@ export function EventListPage({
   );
 }
 
-/** Turn the page's search params into the database's list filters. */
-export function listFilters(sp: Record<string, string | string[] | undefined>) {
+/**
+ * Turn the page's search params into the database's list filters. Reads the clock for the
+ * "upcoming / next 7 days / past" filters, so it waits for the request first (never at build).
+ */
+export async function listFilters(sp: Record<string, string | string[] | undefined>) {
+  await connection();
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).slice(0, 80) : undefined);
   const params: ListParams = {
     q: one("q"),
