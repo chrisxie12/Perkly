@@ -5,7 +5,22 @@ import { Check, CheckCheck, ImagePlus, Keyboard, Pin, SendHorizontal, Smile, Tim
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { playSound } from "@/lib/sound";
-import { leaveRoom, markRoomRead, pinMessage, reactInRoom, sendRoomMessage, setDisappear } from "./actions";
+import { leaveRoom, markRoomRead, pinMessage, reactInRoom, sendRoomMessage, setDisappear, syncRoom } from "./actions";
+import {
+  confirmSent,
+  createSyncRunner,
+  laterOf,
+  mergeMessages,
+  newestConfirmed,
+  reach,
+  reactionKey,
+  reconcile,
+  restoreUnsent,
+  serializeUnsent,
+  unsentKey,
+  windowIds,
+} from "./sync";
+import { PHOTO_REFRESH_GAP_MS, applySigning, clearRefusals, dueForRefresh, isDuplicate, signPhotoPaths } from "./photo-links";
 import { isBigEmoji } from "./emoji";
 import { EmojiPanel, EmojiSheet } from "./emoji-picker";
 import { MessageOverlay } from "./message-overlay";
@@ -56,6 +71,7 @@ export function ChatRoom({
   initialReactions,
   initialOtherReadAt,
   blocked,
+  hideSeen,
   blockedText,
   emptyText,
   emptyCard,
@@ -71,6 +87,8 @@ export function ChatRoom({
   initialReactions: RoomReaction[];
   initialOtherReadAt: string | null;
   blocked: boolean;
+  /** A block either way: "Seen" isn't shown across it. Defaults to `blocked`. */
+  hideSeen?: boolean;
   blockedText: string;
   emptyText: string;
   /** Shown instead of emptyText before the first message, such as the shop and its deals. */
@@ -115,6 +133,86 @@ export function ChatRoom({
     meRef.current = me;
   }, [me]);
 
+  // Whether writing is closed (blocked, or no longer friends). A catch-up can close it live; a fresh
+  // server render (navigation, refresh) brings the true value.
+  const [closed, setClosed] = useState(blocked);
+  const [anyBlock, setAnyBlock] = useState(hideSeen ?? blocked);
+  const propsKey = `${blocked}|${hideSeen ?? blocked}`;
+  const [seenProps, setSeenProps] = useState(propsKey);
+  if (seenProps !== propsKey) {
+    setSeenProps(propsKey);
+    setClosed(blocked);
+    setAnyBlock(hideSeen ?? blocked);
+  }
+
+  // The latest messages, for the catch-up and photo renewal, which run outside React's render.
+  const messagesRef = useRef(allMessages);
+  useEffect(() => {
+    messagesRef.current = allMessages;
+  }, [allMessages]);
+  // Messages that didn't send survive a reload of the page (this tab only), so nothing typed is lost.
+  const storeKey = unsentKey(kind, chatId, me.userId);
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    let saved: RoomMessage[] = [];
+    try {
+      saved = restoreUnsent(sessionStorage.getItem(storeKey));
+    } catch {
+      // Storage blocked: nothing to restore.
+    }
+    if (saved.length) queueMicrotask(() => setMessages((list) => mergeMessages(list, saved)));
+  }, [storeKey]);
+  useEffect(() => {
+    if (!restored.current) return;
+    try {
+      const value = serializeUnsent(allMessages);
+      if (value) sessionStorage.setItem(storeKey, value);
+      else sessionStorage.removeItem(storeKey);
+    } catch {
+      // Storage full or blocked: unsent messages still show until the page reloads.
+    }
+  }, [allMessages, storeKey]);
+
+  /** Pins and reactions this device changed and is still waiting to hear back about. */
+  const inFlight = useRef({ pins: new Set<string>(), reactions: new Set<string>() });
+  /** Where each unsent photo was uploaded, by message id, so a retry reuses it. */
+  const uploads = useRef(new Map<string, { path: string; done: boolean }>());
+  /** Asks for a catch-up (set once the live channel is up). */
+  const requestSync = useRef<() => void>(() => {});
+
+  // Photo links last 10 minutes: renew them before they stop working, and when an image fails.
+  const lastPhotoRefresh = useRef(0);
+  const retriedPhotos = useRef(new Set<string>());
+  const refreshPhotos = useCallback(async (force = false, include: string[] = []) => {
+    const now = Date.now();
+    if (!force && now - lastPhotoRefresh.current < PHOTO_REFRESH_GAP_MS) return;
+    const due = [...new Set([...dueForRefresh(messagesRef.current, now), ...include])];
+    if (due.length === 0) return;
+    lastPhotoRefresh.current = now;
+    try {
+      const supabase = createClient();
+      const signing = await signPhotoPaths((p, s) => supabase.storage.from("chat-photos").createSignedUrls(p, s), due, now);
+      setMessages((list) => applySigning(list, signing));
+    } catch {
+      // No Supabase here, or offline: tried again on the next tick or catch-up.
+    }
+  }, []);
+  useEffect(() => {
+    const id = setInterval(() => void refreshPhotos(), 30_000);
+    return () => clearInterval(id);
+  }, [refreshPhotos]);
+  const onPhotoError = useCallback(
+    (path: string | null) => {
+      // One immediate renewal per photo; after that, the regular renewal takes over.
+      if (!path || retriedPhotos.current.has(path)) return;
+      retriedPhotos.current.add(path);
+      void refreshPhotos(true, [path]);
+    },
+    [refreshPhotos],
+  );
+
   // Friend chats: a message leaves the screen when it expires. Your own "after viewing" messages go
   // an hour after your friend opened them (the server ends them then at the latest).
   const expiryOf = useCallback(
@@ -141,7 +239,8 @@ export function ChatRoom({
 
   const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
   const placed = useMemo(() => place(messages), [messages]);
-  const receipt = useMemo(() => seenState(messages, otherReadAt), [messages, otherReadAt]);
+  // No "Seen" across a block or a closed chat.
+  const receipt = useMemo(() => (closed || anyBlock ? null : seenState(messages, otherReadAt)), [anyBlock, closed, messages, otherReadAt]);
 
   // Live: new messages, the other person reading, reactions, and typing.
   useEffect(() => {
@@ -156,17 +255,17 @@ export function ChatRoom({
           "postgres_changes",
           { event: "INSERT", schema: "public", table: t.messages, filter: `${t.chatColumn}=eq.${chatId}` },
           async (payload) => {
-            const m = toRoomMessage(payload.new as Parameters<typeof toRoomMessage>[0], meRef.current);
+            let m = toRoomMessage(payload.new as Parameters<typeof toRoomMessage>[0], meRef.current);
             if (m.photo_path) {
-              const { data } = await supabase.storage.from("chat-photos").createSignedUrl(m.photo_path, 3600);
-              m.photo_url = data?.signedUrl ?? null;
+              const signing = await signPhotoPaths(
+                (p, s) => supabase.storage.from("chat-photos").createSignedUrls(p, s),
+                [m.photo_path],
+                Date.now(),
+              );
+              [m] = applySigning([m], signing);
             }
-            setMessages((list) => {
-              const i = list.findIndex((x) => x.id === m.id);
-              if (i === -1) return [...list, m];
-              // Our own send already landed: keep the local preview until the signed link is ready.
-              return list.map((x) => (x.id === m.id ? { ...m, photo_url: m.photo_url ?? x.photo_url } : x));
-            });
+            // Merged by id and sorted, so a copy that also came by catch-up or send result shows once.
+            setMessages((list) => mergeMessages(list, [m]));
             if (!m.mine) {
               setOtherTyping(false);
               if (document.visibilityState === "visible") {
@@ -206,12 +305,53 @@ export function ChatRoom({
                 ? row.b_read_at
                 : row.a_read_at;
           if (read) setOtherReadAt((prev) => (prev && prev > read ? prev : read));
+          // A business chat's block shows at once: "Seen" goes, and the student side closes.
+          if (m.kind === "shop" && ("blocked_at" in row || "student_blocked_at" in row)) {
+            const either = Boolean(row.blocked_at || row.student_blocked_at);
+            setAnyBlock(either);
+            setClosed(m.side === "student" ? either : Boolean(row.student_blocked_at));
+          }
         })
         .on("postgres_changes", { event: "*", schema: "public", table: t.reactions }, (payload) => {
           const r = payload.new as RoomReaction | undefined;
-          if (r?.message_id) setReactions((list) => upsertReaction(list, r));
+          // Only reactions on messages in this chat (the table isn't filtered by chat yet).
+          if (r?.message_id && messagesRef.current.some((x) => x.id === r.message_id)) {
+            setReactions((list) => upsertReaction(list, r));
+          }
         })
-        .subscribe();
+        // Every (re)subscription, including the first, catches up on what was missed while not listening.
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") requestSync.current();
+        });
+
+      // Catch-up: messages after the newest one shown, and the current state of the newest 200.
+      const runner = createSyncRunner(async () => {
+        const list = messagesRef.current;
+        const result = await syncRoom(kind, chatId, newestConfirmed(list), windowIds(list));
+        if (!result.ok) {
+          if (result.closed) setClosed(true);
+          return;
+        }
+        const flight = inFlight.current;
+        setMessages((current) =>
+          clearRefusals(reconcile({ messages: current, reactions: [], otherReadAt: null }, result, flight).messages),
+        );
+        setReactions((current) => reconcile({ messages: [], reactions: current, otherReadAt: null }, result, flight).reactions);
+        setOtherReadAt((prev) => laterOf(prev, result.otherReadAt));
+        setClosed(!result.canSend);
+        setAnyBlock(result.anyBlock);
+        setClock(Date.now());
+        retriedPhotos.current.clear();
+        // Links may have run out while away; refused ones get one more try.
+        setTimeout(() => void refreshPhotos(true), 0);
+      });
+      requestSync.current = runner.request;
+      const onOnline = () => runner.request();
+      const onPageShow = (e: PageTransitionEvent) => {
+        if (e.persisted) runner.request();
+      };
+      window.addEventListener("online", onOnline);
+      window.addEventListener("pageshow", onPageShow);
 
       const typing = supabase.channel(typingTopic(kind, chatId), { config: { private: true, broadcast: { self: false } } });
       typing
@@ -233,12 +373,18 @@ export function ChatRoom({
         setClock(Date.now());
       };
       const onVisible = () => {
-        if (document.visibilityState === "visible") void markRoomRead(kind, chatId);
-        else leave();
+        if (document.visibilityState === "visible") {
+          void markRoomRead(kind, chatId);
+          runner.request();
+        } else leave();
       };
       document.addEventListener("visibilitychange", onVisible);
       cleanup = () => {
         leave();
+        runner.stop();
+        requestSync.current = () => {};
+        window.removeEventListener("online", onOnline);
+        window.removeEventListener("pageshow", onPageShow);
         document.removeEventListener("visibilitychange", onVisible);
         void supabase.removeChannel(live);
         void supabase.removeChannel(typing);
@@ -251,7 +397,7 @@ export function ChatRoom({
       if (typingTimer.current) clearTimeout(typingTimer.current);
       cleanup();
     };
-  }, [kind, chatId]);
+  }, [kind, chatId, refreshPhotos]);
 
   // Tell the header, so it can say "typing…" under the name.
   useEffect(() => {
@@ -287,73 +433,96 @@ export function ChatRoom({
     input.current?.focus();
   }
 
-  function send(retry?: RoomMessage & { file?: File }) {
+  function send(retry?: RoomMessage) {
     const body = retry ? retry.body : draft.trim();
     const file = retry ? retry.file : photo?.file;
     const reply = retry ? retry.reply_to : (replyTo?.id ?? null);
     if (!body && !file) return;
     const tempId = retry?.id ?? `temp-${crypto.randomUUID()}`;
     const preview = retry?.photo_url ?? photo?.preview ?? null;
+    // A retry keeps the upload it already made, so the photo isn't uploaded (and left behind) twice.
+    if (retry?.upload) uploads.current.set(tempId, retry.upload);
     setError(null);
-    setMessages((list) => [
-      ...list.filter((m) => m.id !== tempId),
-      {
-        id: tempId,
-        mine: true,
-        body,
-        created_at: new Date().toISOString(),
-        reply_to: reply,
-        photo_path: file ? "pending" : null,
-        photo_url: preview,
-        pending: true,
-        file,
-      } as RoomMessage,
-    ]);
+    setMessages((list) =>
+      mergeMessages(
+        list.filter((m) => m.id !== tempId),
+        [
+          {
+            id: tempId,
+            mine: true,
+            body,
+            created_at: retry?.created_at ?? new Date().toISOString(),
+            reply_to: reply,
+            photo_path: file ? "pending" : null,
+            photo_url: preview,
+            pending: true,
+            file,
+            upload: uploads.current.get(tempId),
+          },
+        ],
+      ),
+    );
     if (!retry) {
       setDraft("");
       setPhoto(null);
       setReplyTo(null);
       signalTyping(true);
     }
+    const remember = (u: { path: string; done: boolean }) => {
+      uploads.current.set(tempId, u);
+      setMessages((list) => list.map((m) => (m.id === tempId ? { ...m, upload: u } : m)));
+    };
+    /** Uploads the photo once to its own path; a "file already there" answer means an earlier try landed. */
+    const uploadPhoto = async (fresh: boolean) => {
+      if (!file) return null;
+      const upload = uploads.current.get(tempId);
+      if (upload?.done && !fresh) return upload.path;
+      const { blob, ext } = await shrinkPhoto(file);
+      if (blob.size > MAX_UPLOAD_BYTES) throw new Error("too big");
+      const path = !fresh && upload?.path ? upload.path : photoPathFor(kind, chatId, me.userId, ext);
+      remember({ path, done: false });
+      const supabase = createClient();
+      const { error: upErr } = await supabase.storage.from("chat-photos").upload(path, blob, { contentType: blob.type, upsert: false });
+      if (upErr && !isDuplicate(upErr)) throw upErr;
+      remember({ path, done: true });
+      return path;
+    };
     startTransition(async () => {
       let path: string | null = null;
-      if (file) {
+      try {
+        path = await uploadPhoto(false);
+      } catch {
+        fail(tempId, "That photo didn't upload. Check your connection and try again.");
+        return;
+      }
+      let result = await reach(() => sendRoomMessage(kind, chatId, body, reply, path));
+      if (!result.ok && result.code === "photo_invalid" && file) {
+        // The upload was cleaned up or never landed: upload once more to a new place and send again.
         try {
-          const { blob, ext } = await shrinkPhoto(file);
-          if (blob.size > MAX_UPLOAD_BYTES) throw new Error("too big");
-          path = photoPathFor(kind, chatId, me.userId, ext);
-          const supabase = createClient();
-          const { error: upErr } = await supabase.storage.from("chat-photos").upload(path, blob, { contentType: blob.type, upsert: false });
-          if (upErr) throw upErr;
+          path = await uploadPhoto(true);
         } catch {
           fail(tempId, "That photo didn't upload. Check your connection and try again.");
           return;
         }
+        result = await reach(() => sendRoomMessage(kind, chatId, body, reply, path));
       }
-      const result = await sendRoomMessage(kind, chatId, body, reply, path);
       if (!result.ok) {
         fail(tempId, result.error);
         return;
       }
-      setMessages((list) => {
-        // Realtime may already have delivered it.
-        const landed = list.find((m) => m.id === result.id);
-        if (landed)
-          return list.filter((m) => m.id !== tempId).map((m) => (m.id === result.id ? { ...m, photo_url: m.photo_url ?? preview } : m));
-        return list.map((m) =>
-          m.id === tempId
-            ? {
-                ...m,
-                id: result.id,
-                created_at: result.createdAt,
-                photo_path: path,
-                pending: false,
-                failed: false,
-                ...(kind === "friend" ? localExpiry(result.createdAt, disappear) : {}),
-              }
-            : m,
-        );
-      });
+      const sent = result;
+      uploads.current.delete(tempId);
+      setMessages((list) =>
+        confirmSent(list, tempId, {
+          id: sent.id,
+          mine: true,
+          body,
+          created_at: sent.createdAt,
+          reply_to: reply,
+          photo_path: path,
+          ...(kind === "friend" ? localExpiry(sent.createdAt, disappear) : {}),
+        }),
+      );
     });
   }
 
@@ -364,7 +533,7 @@ export function ChatRoom({
     setDisappearMode(mode);
     setSetBy("me");
     startTransition(async () => {
-      const result = await setDisappear(chatId, mode);
+      const result = await reach(() => setDisappear(chatId, mode));
       if (!result.ok) {
         setDisappearMode(before.disappear);
         setSetBy(before.setBy);
@@ -384,9 +553,12 @@ export function ChatRoom({
     const current = reactions.find((r) => r.message_id === m.id && r.user_id === me.userId)?.emoji ?? null;
     const next = current === emoji ? null : emoji;
     const before = reactions;
+    const key = reactionKey(m.id, me.userId);
     setReactions((list) => upsertReaction(list, { message_id: m.id, user_id: me.userId, emoji: next }));
+    inFlight.current.reactions.add(key);
     startTransition(async () => {
-      const result = await reactInRoom(kind, m.id, next);
+      const result = await reach(() => reactInRoom(kind, m.id, next));
+      inFlight.current.reactions.delete(key);
       if (!result.ok) {
         setReactions(before);
         setError(result.error ?? "Couldn't react. Try again.");
@@ -399,8 +571,10 @@ export function ChatRoom({
     const next = m.pinned_at ? null : new Date().toISOString();
     const before = m.pinned_at ?? null;
     setMessages((list) => list.map((x) => (x.id === m.id ? { ...x, pinned_at: next } : x)));
+    inFlight.current.pins.add(m.id);
     startTransition(async () => {
-      const result = await pinMessage(kind, m.id, next !== null);
+      const result = await reach(() => pinMessage(kind, m.id, next !== null));
+      inFlight.current.pins.delete(m.id);
       if (!result.ok) {
         setMessages((list) => list.map((x) => (x.id === m.id ? { ...x, pinned_at: before } : x)));
         setError(result.error ?? "Couldn't pin. Try again.");
@@ -551,9 +725,12 @@ export function ChatRoom({
               alt={m.body ? "" : `Photo from ${who(m)}`}
               className="block max-h-80 w-full min-w-40 object-cover"
               loading="lazy"
+              onError={() => onPhotoError(m.photo_path)}
             />
           ) : (
-            <span className="grid h-40 w-56 place-items-center bg-ink-100 text-sm text-ink-600">Photo</span>
+            <span className="grid h-40 w-56 place-items-center bg-ink-100 text-sm text-ink-600">
+              {m.photo_refused ? "Photo unavailable" : "Photo"}
+            </span>
           ))}
         {m.body && <span className={cn("block", m.photo_path && "px-3.5 pt-2")}>{m.body}</span>}
       </div>
@@ -583,15 +760,15 @@ export function ChatRoom({
       {kind === "friend" && disappear && (
         <button
           type="button"
-          onClick={() => !blocked && setDisappearOpen(true)}
-          disabled={blocked}
+          onClick={() => !closed && setDisappearOpen(true)}
+          disabled={closed}
           className="mx-auto mb-1 flex max-w-full items-center gap-2 rounded-full bg-ink-100/80 px-3.5 py-1.5 text-left text-xs text-ink-700 backdrop-blur disabled:opacity-70"
         >
           <Timer className="size-3.5 shrink-0 text-blue-700" aria-hidden />
           <span className="min-w-0">
             {disappearText(disappear)}
             {setBy && <span className="text-ink-500"> {setBy === "me" ? "You set this." : `${otherName} set this.`}</span>}
-            {!blocked && <span className="ml-1 font-semibold text-blue-700">Change</span>}
+            {!closed && <span className="ml-1 font-semibold text-blue-700">Change</span>}
           </span>
         </button>
       )}
@@ -648,7 +825,7 @@ export function ChatRoom({
                   aria-haspopup="dialog"
                   aria-expanded={isHeld}
                   {...holdHandlers(m, canAct)}
-                  onDoubleClick={() => canAct && !blocked && react(m, "❤️")}
+                  onDoubleClick={() => canAct && !closed && react(m, "❤️")}
                   className={cn(
                     "cursor-pointer rounded-[1.25rem] transition-[transform,opacity] select-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 active:scale-[0.98]",
                     isHeld && "opacity-0",
@@ -663,7 +840,7 @@ export function ChatRoom({
                       <button
                         key={c.emoji}
                         type="button"
-                        onClick={() => !blocked && react(m, c.emoji)}
+                        onClick={() => !closed && react(m, c.emoji)}
                         aria-label={`${c.emoji} ${c.count}${c.mine ? ", including you. Tap to remove" : ""}`}
                         className={cn(
                           "flex h-7 items-center gap-0.5 rounded-full bg-white px-1.5 text-sm shadow-sm ring-2",
@@ -726,7 +903,7 @@ export function ChatRoom({
         <div ref={end} />
       </ol>
 
-      {blocked ? (
+      {closed ? (
         <p className="sticky bottom-[var(--frame-bottom,7rem)] rounded-2xl bg-ink-50 px-4 py-3 text-center text-sm text-ink-700 md:bottom-4">
           {blockedText}
         </p>
@@ -849,8 +1026,8 @@ export function ChatRoom({
           mine={heldMessage.mine}
           preview={renderBubble(heldMessage)}
           myReaction={reactions.find((r) => r.message_id === heldMessage.id && r.user_id === me.userId)?.emoji ?? null}
-          canReact={!blocked}
-          canReply={!blocked}
+          canReact={!closed}
+          canReply={!closed}
           canCopy={!!heldMessage.body}
           pinned={!!heldMessage.pinned_at}
           onReact={(e) => react(heldMessage, e)}

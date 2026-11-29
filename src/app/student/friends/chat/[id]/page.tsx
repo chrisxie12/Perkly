@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AreaShell } from "@/components/layout/area-shell";
 import { getUserContext } from "@/lib/auth/session";
 import { ChatRoom } from "@/features/chat/room/chat-room";
+import { ChatLoadError } from "@/features/chat/room/load-error";
 import { RoomHeader } from "@/features/chat/room/room-header";
 import { getChatPref, loadRoom } from "@/features/chat/room/server";
 import { ChatMenu } from "@/features/chat/room/chat-menu";
@@ -32,21 +33,25 @@ export default async function FriendChatPage({ params, searchParams }: PageProps
             reportHref={`/student/friends/report/${chat.friend_id}?chat=${chat.id}`}
           />
         </RoomHeader>
-        <ChatRoom
-          kind="friend"
-          chatId={id}
-          me={me}
-          otherName={chat.friend_name}
-          initialMessages={room.messages}
-          initialReactions={room.reactions}
-          initialOtherReadAt={chat.other_read_at ?? null}
-          blocked={!chat.can_send}
-          blockedText="You can only message friends. This chat is closed."
-          emptyText={`Say hi to ${chat.friend_name}. Only the two of you can see this chat.`}
-          initialDraft={draft}
-          initialDisappear={chat.disappear ?? "24h"}
-          disappearSetBy={chat.disappear_set_by_me == null ? null : chat.disappear_set_by_me ? "me" : "friend"}
-        />
+        {room.ok ? (
+          <ChatRoom
+            kind="friend"
+            chatId={id}
+            me={me}
+            otherName={chat.friend_name}
+            initialMessages={room.messages}
+            initialReactions={room.reactions}
+            initialOtherReadAt={chat.other_read_at ?? null}
+            blocked={!chat.can_send}
+            blockedText="You can only message friends. This chat is closed."
+            emptyText={`Say hi to ${chat.friend_name}. Only the two of you can see this chat.`}
+            initialDraft={draft}
+            initialDisappear={chat.disappear ?? "24h"}
+            disappearSetBy={chat.disappear_set_by_me == null ? null : chat.disappear_set_by_me ? "me" : "friend"}
+          />
+        ) : (
+          <ChatLoadError />
+        )}
       </div>
     </AreaShell>
   );
