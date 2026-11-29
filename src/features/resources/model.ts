@@ -241,3 +241,27 @@ export function resourceErrorMessage(code: string | undefined) {
       return "Something went wrong. Reload the page and try again.";
   }
 }
+
+/** The list's address with search, category and filter. */
+export function resourcesHref(params: { q?: string; category?: string; filter?: string }) {
+  const sp = new URLSearchParams();
+  if (params.q) sp.set("q", params.q);
+  if (params.category) sp.set("category", params.category);
+  if (params.filter) sp.set("filter", params.filter);
+  const s = sp.toString();
+  return s ? `/student/resources?${s}` : "/student/resources";
+}
+
+/** The stack's order: when just browsing, featured resources lead; otherwise the database's order. */
+export function deckOrder(list: Resource[], browsing: boolean): Resource[] {
+  if (!browsing) return list;
+  return [...list.filter((r) => r.featured), ...list.filter((r) => !r.featured)];
+}
+
+/**
+ * The big button's words. Every resource opens its official site, so the label only changes to
+ * fit what's there: an opportunity for careers, the provider's site for everything else.
+ */
+export function actionLabel(r: Pick<Resource, "category">) {
+  return r.category === "career_internships" ? "View the opportunity" : "Visit the official site";
+}
