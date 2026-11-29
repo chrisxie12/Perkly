@@ -1,4 +1,5 @@
 import { BadgeCheck, Brain, Briefcase, Code2, GraduationCap, HelpCircle, Music, Palette, Percent, Rocket, Wallet } from "lucide-react";
+import { createElement } from "react";
 import { cn } from "@/lib/utils";
 import { formatCheckedOn, offerLabel, OFFER_TYPES, resourceImageUrl, type Category, type Resource } from "../model";
 
@@ -125,4 +126,36 @@ export function EligibilityTag({ resource }: { resource: Pick<Resource, "eligibi
       <HelpCircle className="size-4" aria-hidden /> Needs verification
     </span>
   );
+}
+
+/**
+ * The provider's logo in a white circle (the Resources redesign), or the category's icon in the
+ * same circle when there's no logo. Never another company's mark drawn by us: only uploaded logos.
+ */
+export function LogoCircle({
+  resource,
+  size = "md",
+  className,
+}: {
+  resource: Pick<Resource, "category" | "logo_path" | "provider">;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
+  const url = resourceImageUrl(resource.logo_path);
+  const box = size === "lg" ? "size-20 p-3.5" : size === "sm" ? "size-10 p-1.5" : "size-12 p-2";
+  return (
+    <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-full bg-white text-[#1a1523] shadow-sm", box, className)}>
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element -- public storage URL
+        <img src={url} alt="" loading="lazy" decoding="async" className="size-full object-contain" />
+      ) : (
+        createElement(ICONS[resource.category], { className: "size-full", strokeWidth: 1.75, "aria-hidden": true })
+      )}
+    </span>
+  );
+}
+
+/** The category's icon on its own (for chips). */
+export function CategoryGlyph({ category, className }: { category: Category; className?: string }) {
+  return createElement(ICONS[category], { className, "aria-hidden": true });
 }

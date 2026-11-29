@@ -1,22 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Search, Sparkles } from "lucide-react";
+import { RotateCw, X } from "lucide-react";
 import { AreaShell } from "@/components/layout/area-shell";
-import { CategoryChip } from "@/features/students/app/bits";
-import { CATEGORIES, FILTERS, isCategory, isFilter, recentlyAdded } from "@/features/resources/model";
+import { CATEGORIES, FILTERS, deckOrder, isCategory, isFilter, resourcesHref } from "@/features/resources/model";
 import { listResources } from "@/features/resources/queries";
-import { FeaturedResourceCard, ResourceCard } from "@/features/resources/components/resource-card";
+import { ResourceDeck } from "@/features/resources/components/resource-deck";
+import { ResourceHeader, type FilterLink } from "@/features/resources/components/resource-header";
+import { ResourcePage } from "@/features/resources/components/resource-page";
 
 export const metadata: Metadata = { title: "Student resources", robots: { index: false } };
 
-function link(params: { q?: string; category?: string; filter?: string }) {
-  const sp = new URLSearchParams();
-  if (params.q) sp.set("q", params.q);
-  if (params.category) sp.set("category", params.category);
-  if (params.filter) sp.set("filter", params.filter);
-  const s = sp.toString();
-  return s ? `/student/resources?${s}` : "/student/resources";
-}
+const pill =
+  "inline-flex h-11 items-center gap-2 rounded-full bg-[#1a1523] px-5 text-sm font-semibold text-white transition-colors hover:bg-black focus-visible:ring-4 focus-visible:ring-[#6d28d9]/40 focus-visible:outline-none dark:bg-white dark:text-[#1a1523]";
 
 export default async function ResourcesPage({ searchParams }: PageProps<"/student/resources">) {
   const sp = await searchParams;
@@ -24,115 +19,89 @@ export default async function ResourcesPage({ searchParams }: PageProps<"/studen
   const category = isCategory(sp.category) ? sp.category : undefined;
   const filter = isFilter(sp.filter) ? sp.filter : undefined;
   const browsing = !q && !category && !filter;
-  const list = await listResources({ q: q || undefined, category, filter });
-  const featured = browsing ? list.filter((r) => r.featured) : [];
-  const recent = browsing ? recentlyAdded(list, 4) : [];
+  const result = await listResources({ q: q || undefined, category, filter });
+  const list = result.ok ? deckOrder(result.data, browsing) : [];
+
+  const categories: FilterLink[] = [
+    { label: "All", href: resourcesHref({ q, filter }), active: !category },
+    ...CATEGORIES.map((c) => ({ label: c.short, href: resourcesHref({ q, filter, category: c.value }), active: category === c.value })),
+  ];
+  const checks: FilterLink[] = FILTERS.map((f) => ({
+    label: f.label,
+    href: resourcesHref({ q, category, filter: filter === f.value ? undefined : f.value }),
+    active: filter === f.value,
+  }));
+  // What's narrowing the list, each with a way to take it off.
+  const active = [
+    q && { label: `“${q}”`, href: resourcesHref({ category, filter }) },
+    category && { label: CATEGORIES.find((c) => c.value === category)!.short, href: resourcesHref({ q, filter }) },
+    filter && { label: FILTERS.find((f) => f.value === filter)!.label, href: resourcesHref({ q, category }) },
+  ].filter(Boolean) as { label: string; href: string }[];
 
   return (
     <AreaShell area="student">
-      <header className="mb-4">
-        <h1 className="font-display text-3xl leading-tight font-extrabold tracking-tight">Student resources</h1>
-        <p className="mt-1 text-[0.9375rem] text-ink-600">
-          Free tools, student plans, courses and opportunities you can use from Ghana. No Perqly verification needed.
-        </p>
-      </header>
+      <ResourcePage>
+        <div className="grid gap-7 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-12">
+          <ResourceHeader
+            q={q}
+            keep={{ ...(category ? { category } : {}), ...(filter ? { filter } : {}) }}
+            categories={categories}
+            checks={checks}
+            activeCount={(category ? 1 : 0) + (filter ? 1 : 0)}
+          />
 
-      <form action="/student/resources" role="search" className="relative mb-3">
-        <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-500" aria-hidden />
-        <label htmlFor="resource-q" className="sr-only">
-          Search resources
-        </label>
-        <input
-          id="resource-q"
-          name="q"
-          type="search"
-          defaultValue={q}
-          placeholder="Search tools, courses, providers"
-          className="h-12 w-full rounded-2xl bg-white pr-4 pl-12 text-base ring-1 ring-ink-200 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
-        />
-        {category && <input type="hidden" name="category" value={category} />}
-        {filter && <input type="hidden" name="filter" value={filter} />}
-      </form>
+          <section aria-labelledby="resources-h" className="min-w-0">
+            <h2 id="resources-h" className={browsing ? "sr-only" : "mb-3 text-sm font-semibold text-[#4a4555] dark:text-white/70"}>
+              {browsing ? "All resources" : `${list.length} ${list.length === 1 ? "result" : "results"}`}
+            </h2>
+            {active.length > 0 && (
+              <ul className="mb-4 flex flex-wrap gap-2" aria-label="Active filters">
+                {active.map((a) => (
+                  <li key={a.label}>
+                    <Link
+                      href={a.href}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#6d28d9] pr-2.5 pl-3.5 text-sm font-semibold text-white focus-visible:ring-4 focus-visible:ring-[#6d28d9]/40 focus-visible:outline-none"
+                    >
+                      {a.label} <X className="size-4" aria-hidden />
+                      <span className="sr-only">(remove)</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
 
-      <nav
-        aria-label="Categories"
-        className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] px-4 pb-2 sm:mx-0 sm:px-0"
-      >
-        <CategoryChip href={link({ q, filter })} active={!category} label="All" />
-        {CATEGORIES.map((c) => (
-          <CategoryChip key={c.value} href={link({ q, filter, category: c.value })} active={category === c.value} label={c.short} />
-        ))}
-      </nav>
-      <nav aria-label="Eligibility" className="mb-5 flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <Link
-            key={f.value}
-            href={link({ q, category, filter: filter === f.value ? undefined : f.value })}
-            aria-current={filter === f.value ? "true" : undefined}
-            className={
-              filter === f.value
-                ? "rounded-full bg-blue-600 px-3 py-1.5 text-[0.8125rem] font-semibold text-white"
-                : "rounded-full bg-ink-50 px-3 py-1.5 text-[0.8125rem] font-semibold text-ink-700 ring-1 ring-ink-200"
-            }
-          >
-            {f.label}
-          </Link>
-        ))}
-      </nav>
+            {!result.ok ? (
+              <div className="rounded-[2rem] bg-white p-6 text-[#1a1523] dark:text-white">
+                <p className="font-display text-xl font-bold">Resources didn&apos;t load</p>
+                <p className="mt-1 text-[0.9375rem] text-[#4a4555] dark:text-white/70">Check your connection and try again.</p>
+                <Link href={resourcesHref({ q, category, filter })} className={`${pill} mt-4`}>
+                  <RotateCw className="size-4" aria-hidden /> Try again
+                </Link>
+              </div>
+            ) : list.length === 0 ? (
+              <div className="rounded-[2rem] bg-[#c8dc8a] p-6 text-[#1a1523]">
+                <p className="font-display text-xl font-bold">{browsing ? "Resources are on their way" : "Nothing matches"}</p>
+                <p className="mt-1 text-[0.9375rem]">
+                  {browsing ? "Check back soon." : "Try another word or category, or clear the filters."}
+                </p>
+                {!browsing && (
+                  <Link href="/student/resources" className={`${pill} mt-4`}>
+                    Clear filters
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <ResourceDeck resources={list} />
+            )}
 
-      {featured.length > 0 && (
-        <section aria-labelledby="featured-h" className="mb-6">
-          <h2 id="featured-h" className="mb-2.5 flex items-center gap-1.5 font-display text-lg font-bold">
-            <Sparkles className="size-5 text-orange-500" aria-hidden /> Featured
-          </h2>
-          <ul className="-mx-4 flex snap-x [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-            {featured.map((r) => (
-              <li key={r.id} className="flex">
-                <FeaturedResourceCard resource={r} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {recent.length > 0 && (
-        <section aria-labelledby="recent-h" className="mb-6">
-          <h2 id="recent-h" className="mb-2.5 font-display text-lg font-bold">
-            Recently added
-          </h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {recent.map((r) => (
-              <li key={r.id}>
-                <ResourceCard resource={r} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section aria-labelledby="all-h">
-        <h2 id="all-h" className="mb-2.5 font-display text-lg font-bold">
-          {browsing ? "All resources" : `${list.length} ${list.length === 1 ? "result" : "results"}`}
-        </h2>
-        {list.length === 0 ? (
-          <p className="rounded-2xl bg-ink-50 p-5 text-[0.9375rem] text-ink-700">
-            {browsing ? "Resources are on their way. Check back soon." : "Nothing matches. Try another word or category."}
-          </p>
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {list.map((r) => (
-              <li key={r.id}>
-                <ResourceCard resource={r} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <p className="mt-8 text-[0.8125rem] leading-relaxed text-ink-600">
-        Perqly isn&apos;t affiliated with these providers. Offers and eligibility can change at any time, so check the provider&apos;s own
-        site before you sign up. &ldquo;Needs verification&rdquo; means Perqly hasn&apos;t confirmed it works for students in Ghana.
-      </p>
+            <p className="mt-8 text-[0.8125rem] leading-relaxed text-[#4a4555] dark:text-white/65">
+              Perqly isn&apos;t affiliated with these providers. Offers and eligibility can change at any time, so check the provider&apos;s
+              own site before you sign up. &ldquo;Needs verification&rdquo; means Perqly hasn&apos;t confirmed it works for students in
+              Ghana.
+            </p>
+          </section>
+        </div>
+      </ResourcePage>
     </AreaShell>
   );
 }
