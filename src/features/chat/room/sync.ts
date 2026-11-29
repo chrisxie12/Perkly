@@ -229,3 +229,27 @@ export function createSyncRunner(
     },
   };
 }
+
+export type Unreachable = { ok: false; error: string; code?: undefined };
+
+/**
+ * Calls a server action without letting a network failure escape. Offline, the call itself
+ * throws; uncaught inside a transition that would replace the whole chat with an error or
+ * offline page, losing what was typed. Instead it becomes an ordinary failure: the message
+ * stays, marked "not sent", ready to retry.
+ */
+export async function reach<T extends { ok: boolean }>(
+  call: () => Promise<T>,
+  online: () => boolean = () => globalThis.navigator?.onLine !== false,
+): Promise<T | Unreachable> {
+  try {
+    return await call();
+  } catch {
+    return {
+      ok: false,
+      error: online()
+        ? "Couldn't reach Perqly. Check your connection and try again."
+        : "You're offline. Try again when you're back online.",
+    };
+  }
+}

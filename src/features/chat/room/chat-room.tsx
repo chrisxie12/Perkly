@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { playSound } from "@/lib/sound";
 import { leaveRoom, markRoomRead, pinMessage, reactInRoom, sendRoomMessage, setDisappear, syncRoom } from "./actions";
-import { confirmSent, createSyncRunner, laterOf, mergeMessages, newestConfirmed, reactionKey, reconcile, windowIds } from "./sync";
+import { confirmSent, createSyncRunner, laterOf, mergeMessages, newestConfirmed, reach, reactionKey, reconcile, windowIds } from "./sync";
 import { PHOTO_REFRESH_GAP_MS, applySigning, clearRefusals, dueForRefresh, isDuplicate, signPhotoPaths } from "./photo-links";
 import { isBigEmoji } from "./emoji";
 import { EmojiPanel, EmojiSheet } from "./emoji-picker";
@@ -457,7 +457,7 @@ export function ChatRoom({
         fail(tempId, "That photo didn't upload. Check your connection and try again.");
         return;
       }
-      let result = await sendRoomMessage(kind, chatId, body, reply, path);
+      let result = await reach(() => sendRoomMessage(kind, chatId, body, reply, path));
       if (!result.ok && result.code === "photo_invalid" && file) {
         // The upload was cleaned up or never landed: upload once more to a new place and send again.
         try {
@@ -466,7 +466,7 @@ export function ChatRoom({
           fail(tempId, "That photo didn't upload. Check your connection and try again.");
           return;
         }
-        result = await sendRoomMessage(kind, chatId, body, reply, path);
+        result = await reach(() => sendRoomMessage(kind, chatId, body, reply, path));
       }
       if (!result.ok) {
         fail(tempId, result.error);
@@ -495,7 +495,7 @@ export function ChatRoom({
     setDisappearMode(mode);
     setSetBy("me");
     startTransition(async () => {
-      const result = await setDisappear(chatId, mode);
+      const result = await reach(() => setDisappear(chatId, mode));
       if (!result.ok) {
         setDisappearMode(before.disappear);
         setSetBy(before.setBy);
@@ -519,7 +519,7 @@ export function ChatRoom({
     setReactions((list) => upsertReaction(list, { message_id: m.id, user_id: me.userId, emoji: next }));
     inFlight.current.reactions.add(key);
     startTransition(async () => {
-      const result = await reactInRoom(kind, m.id, next);
+      const result = await reach(() => reactInRoom(kind, m.id, next));
       inFlight.current.reactions.delete(key);
       if (!result.ok) {
         setReactions(before);
@@ -535,7 +535,7 @@ export function ChatRoom({
     setMessages((list) => list.map((x) => (x.id === m.id ? { ...x, pinned_at: next } : x)));
     inFlight.current.pins.add(m.id);
     startTransition(async () => {
-      const result = await pinMessage(kind, m.id, next !== null);
+      const result = await reach(() => pinMessage(kind, m.id, next !== null));
       inFlight.current.pins.delete(m.id);
       if (!result.ok) {
         setMessages((list) => list.map((x) => (x.id === m.id ? { ...x, pinned_at: before } : x)));

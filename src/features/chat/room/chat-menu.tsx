@@ -8,6 +8,7 @@ import { Archive, ArchiveRestore, Bell, BellOff, Flag, MessageCircle, MoreHorizo
 import { cn } from "@/lib/utils";
 import { reportChat, setChatPref } from "./actions";
 import type { RoomKind } from "./model";
+import { reach } from "./sync";
 
 const REASONS = [
   { value: "spam", label: "Spam or unwanted messages" },
@@ -72,7 +73,7 @@ export function ChatMenu({
     setMuted(next);
     setOpen(false);
     start(async () => {
-      const r = await setChatPref(kind, chatId, next, null);
+      const r = await reach(() => setChatPref(kind, chatId, next, null));
       if (!r.ok) setMuted(!next);
       flash(r.ok ? (next ? "Muted. You won't get notifications from this chat." : "Unmuted.") : "That didn't save. Try again.");
     });
@@ -83,7 +84,7 @@ export function ChatMenu({
     setArchived(next);
     setOpen(false);
     start(async () => {
-      const r = await setChatPref(kind, chatId, null, next);
+      const r = await reach(() => setChatPref(kind, chatId, null, next));
       if (!r.ok) {
         setArchived(!next);
         flash("That didn't save. Try again.");
@@ -257,7 +258,7 @@ function ReportSheet({ kind, chatId, onClose, onSent }: { kind: RoomKind; chatId
           disabled={!reason || pending}
           onClick={() =>
             start(async () => {
-              const r = await reportChat(kind, chatId, reason ?? "", details);
+              const r = await reach(() => reportChat(kind, chatId, reason ?? "", details));
               if (r.ok) {
                 onClose();
                 onSent();

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   SYNC_PAGE,
   compareMessages,
@@ -8,6 +9,7 @@ import {
   laterOf,
   mergeMessages,
   newestConfirmed,
+  reach,
   reactionKey,
   reconcile,
   sortRoom,
@@ -311,5 +313,33 @@ describe("reconnecting after missed messages", () => {
     const nums = confirmed.map((m) => Number(m.id.slice(-12)));
     expect(nums.every((n, i) => i === 0 || n === nums[i - 1] + 1)).toBe(true);
     expect(state.messages.at(-1)!.id).toBe("temp-offline");
+  });
+});
+
+describe("offline actions don't break the chat", () => {
+  it("turns a network failure into an ordinary failure instead of throwing", async () => {
+    const offline = await reach(
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      () => false,
+    );
+    expect(offline).toEqual({ ok: false, error: "You're offline. Try again when you're back online." });
+    const unreachable = await reach(
+      () => Promise.reject(new Error("502")),
+      () => true,
+    );
+    expect(unreachable).toMatchObject({ ok: false, error: expect.stringMatching(/Couldn't reach Perqly/) });
+    const fine = await reach(async () => ({ ok: true as const, id: "x" }));
+    expect(fine).toEqual({ ok: true, id: "x" });
+  });
+
+  it("guards every server action the chat room and its menu wait on", () => {
+    const actions = ["sendRoomMessage", "setDisappear", "reactInRoom", "pinMessage", "setChatPref", "reportChat"];
+    for (const file of ["chat-room.tsx", "chat-menu.tsx"]) {
+      const src = readFileSync(`src/features/chat/room/${file}`, "utf8");
+      for (const name of actions) {
+        // Never awaited bare: always inside reach(() => ...).
+        expect(src).not.toMatch(new RegExp(`await ${name}\\(`));
+      }
+    }
   });
 });
