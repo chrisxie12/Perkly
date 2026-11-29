@@ -16,8 +16,15 @@ export type RoomMessage = {
   once?: boolean;
   /** A short-lived signed URL for the photo, when there is one. */
   photo_url?: string | null;
+  /** When that link stops working (ms since epoch); local previews have none. */
+  photo_expires_at?: number | null;
+  /** Signing was refused (no longer allowed to see it): shown as "Photo unavailable". */
+  photo_refused?: boolean;
   pending?: boolean;
   failed?: boolean;
+  /** This device only: the photo to send, and where it was uploaded, so a retry doesn't upload again. */
+  file?: File;
+  upload?: { path: string; done: boolean };
 };
 
 /** One person's reaction. `emoji` is null once they take it back. */
@@ -87,8 +94,15 @@ export function latestPin(messages: RoomMessage[]) {
   return messages.filter((m) => m.pinned_at).sort((a, b) => new Date(b.pinned_at!).getTime() - new Date(a.pinned_at!).getTime())[0];
 }
 
-export function photoPathFor(kind: RoomKind, chatId: string, userId: string, ext: "webp" | "jpg" | "png") {
-  return `${kind}/${chatId}/${userId}/${crypto.randomUUID()}.${ext}`;
+/** Where a message's photo is uploaded. Made once per message and kept, so a retry reuses it. */
+export function photoPathFor(
+  kind: RoomKind,
+  chatId: string,
+  userId: string,
+  ext: "webp" | "jpg" | "png",
+  fileId: string = crypto.randomUUID(),
+) {
+  return `${kind}/${chatId}/${userId}/${fileId}.${ext}`;
 }
 
 /** The realtime channel used for typing signals. Must match private.can_use_chat_topic. */

@@ -4,8 +4,12 @@ import { z } from "zod";
 import { hasSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { deliverNotificationsSoon } from "@/lib/notifications/dispatch";
-import type { RoomKind } from "./model";
+import type { RoomKind, RoomMe } from "./model";
 import { isEmoji } from "./emoji";
+import { createdAtOf, messagesAfter, newestPage, presentIn, reactionsFor, withPhotoLinks } from "./server";
+import { SYNC_PAGE, SYNC_WINDOW, type SyncResult } from "./sync";
+import { getConversation } from "../queries";
+import { getFriendChat } from "@/features/friends/queries";
 
 const uuid = z.string().uuid();
 const kind = z.enum(["shop", "friend"]);
@@ -29,12 +33,16 @@ const ERRORS: Record<string, string> = {
   not_a_student: "Set up your student profile first, then you can message businesses.",
 };
 
+function errorCode(error: { message?: string } | null) {
+  return Object.keys(ERRORS).find((k) => error?.message?.includes(k));
+}
+
 function messageFor(error: { message?: string } | null) {
-  const key = Object.keys(ERRORS).find((k) => error?.message?.includes(k));
+  const key = errorCode(error);
   return key ? ERRORS[key] : "Couldn't send. Check your connection and try again.";
 }
 
-export type RoomSendResult = { ok: true; id: string; createdAt: string } | { ok: false; error: string };
+export type RoomSendResult = { ok: true; id: string; createdAt: string } | { ok: false; error: string; code?: string };
 
 export async function sendRoomMessage(
   k: RoomKind,
@@ -54,9 +62,84 @@ export async function sendRoomMessage(
     k === "shop"
       ? await supabase.rpc("send_message", { p_conversation_id: chatId, p_body: text, p_reply_to: replyTo, p_photo_path: photo })
       : await supabase.rpc("send_friend_message", { p_chat_id: chatId, p_body: text, p_reply_to: replyTo, p_photo_path: photo });
-  if (error || !data) return { ok: false, error: messageFor(error) };
+  if (error || !data) return { ok: false, error: messageFor(error), code: errorCode(error) };
   deliverNotificationsSoon();
-  return { ok: true, id: data as string, createdAt: new Date().toISOString() };
+  // The database's own time, so the message sorts the same on every device.
+  const createdAt = (await createdAtOf(supabase, k, data as string)) ?? new Date().toISOString();
+  return { ok: true, id: data as string, createdAt };
+}
+
+const cursor = z.object({ at: z.string().datetime({ offset: true }), id: z.string().uuid() }).nullable();
+const windowList = z.array(z.string().uuid()).max(SYNC_WINDOW);
+
+export type RoomSyncResult = ({ ok: true } & SyncResult & { canSend: boolean; anyBlock: boolean }) | { ok: false; closed?: boolean };
+
+/**
+ * Catch-up after a reconnect or coming back to the app: messages after the newest one this
+ * device has, and the current state of the newest messages it shows. Everything is read as
+ * the signed-in person, through row security; who "me" is comes from the session, not the client.
+ */
+export async function syncRoom(k: RoomKind, chatId: string, after: unknown, window: unknown): Promise<RoomSyncResult> {
+  const parsedCursor = cursor.safeParse(after);
+  const parsedWindow = windowList.safeParse(window);
+  if (!kind.safeParse(k).success || !uuid.safeParse(chatId).success || !parsedCursor.success || !parsedWindow.success) {
+    return { ok: false };
+  }
+  if (!hasSupabaseEnv()) return { ok: false };
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (!userId) return { ok: false };
+
+  // Who I am in this chat, the other person's read time, and whether I can still write.
+  let me: RoomMe;
+  let otherReadAt: string | null;
+  let canSend: boolean;
+  let anyBlock: boolean;
+  if (k === "shop") {
+    const chat = await getConversation(chatId);
+    if (!chat) return { ok: false, closed: true };
+    me = { kind: "shop", side: chat.side, userId };
+    otherReadAt = chat.other_read_at ?? null;
+    canSend = !(chat.side === "student" ? chat.blocked || chat.blocked_by_student : chat.blocked_by_student);
+    anyBlock = Boolean(chat.blocked || chat.blocked_by_student);
+  } else {
+    const chat = await getFriendChat(chatId);
+    if (!chat) return { ok: false, closed: true };
+    me = { kind: "friend", userId };
+    otherReadAt = chat.other_read_at ?? null;
+    canSend = chat.can_send;
+    anyBlock = !chat.can_send;
+  }
+
+  const ids = parsedWindow.data;
+  const from = parsedCursor.data;
+  const [fresh, present] = await Promise.all([
+    from ? messagesAfter(supabase, k, chatId, me, from) : newestPage(supabase, k, chatId, me, SYNC_PAGE),
+    presentIn(supabase, k, chatId, ids),
+  ]);
+  if (!fresh.ok || !present.ok) return { ok: false };
+  const reset = Boolean((fresh as { more?: boolean }).more);
+  const incoming = reset ? await newestPage(supabase, k, chatId, me, SYNC_PAGE) : fresh;
+  if (!incoming.ok) return { ok: false };
+
+  const [reactions, messages] = await Promise.all([
+    reactionsFor(supabase, k, [...ids, ...incoming.messages.map((m) => m.id)]),
+    withPhotoLinks(supabase, incoming.messages),
+  ]);
+  if (reactions === null) return { ok: false };
+
+  return {
+    ok: true,
+    messages,
+    reset,
+    window: ids,
+    present: present.rows,
+    reactions,
+    otherReadAt,
+    canSend,
+    anyBlock,
+  };
 }
 
 export async function reactInRoom(k: RoomKind, messageId: string, emoji: string | null): Promise<{ ok: boolean; error?: string }> {

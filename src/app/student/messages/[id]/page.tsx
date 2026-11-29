@@ -8,6 +8,7 @@ import { setBusinessBlocked } from "@/features/chat/actions";
 import { getConversation } from "@/features/chat/queries";
 import { ChatMenu } from "@/features/chat/room/chat-menu";
 import { ChatRoom } from "@/features/chat/room/chat-room";
+import { ChatLoadError } from "@/features/chat/room/load-error";
 import { RoomHeader } from "@/features/chat/room/room-header";
 import { getChatPref, loadRoom } from "@/features/chat/room/server";
 import { telUrl, whatsappUrl } from "@/features/merchants/shop";
@@ -28,7 +29,7 @@ export default async function StudentChatPage({ params, searchParams }: PageProp
   const [room, covers, pref] = await Promise.all([loadRoom("shop", id, me), getCoverPhotos([chat.merchant_id]), getChatPref("shop", id)]);
   const cover = covers.get(chat.merchant_id) ?? null;
   // Before the first message: the shop and up to two of its deals, so the student knows what to ask about.
-  const deals = room.messages.length === 0 ? (await listDeals({ merchantId: chat.merchant_id })).slice(0, 2) : [];
+  const deals = room.ok && room.messages.length === 0 ? (await listDeals({ merchantId: chat.merchant_id })).slice(0, 2) : [];
   const shopHref = `/student/merchants/${chat.merchant_slug}`;
   const youBlocked = Boolean(chat.blocked_by_student);
 
@@ -115,20 +116,25 @@ export default async function StudentChatPage({ params, searchParams }: PageProp
             until you unblock them.
           </p>
         )}
-        <ChatRoom
-          kind="shop"
-          chatId={id}
-          me={me}
-          otherName={chat.merchant_name}
-          initialMessages={room.messages}
-          initialReactions={room.reactions}
-          initialOtherReadAt={chat.other_read_at ?? null}
-          blocked={chat.blocked || youBlocked}
-          blockedText={youBlocked ? "Unblock this business to send a message." : "This business isn't taking messages from you."}
-          emptyText={`Ask ${chat.merchant_name} about a deal, opening times or anything else.`}
-          emptyCard={intro}
-          initialDraft={draft}
-        />
+        {room.ok ? (
+          <ChatRoom
+            kind="shop"
+            chatId={id}
+            me={me}
+            otherName={chat.merchant_name}
+            initialMessages={room.messages}
+            initialReactions={room.reactions}
+            initialOtherReadAt={chat.other_read_at ?? null}
+            hideSeen={Boolean(chat.blocked || chat.blocked_by_student)}
+            blocked={chat.blocked || youBlocked}
+            blockedText={youBlocked ? "Unblock this business to send a message." : "This business isn't taking messages from you."}
+            emptyText={`Ask ${chat.merchant_name} about a deal, opening times or anything else.`}
+            emptyCard={intro}
+            initialDraft={draft}
+          />
+        ) : (
+          <ChatLoadError />
+        )}
       </div>
     </AreaShell>
   );

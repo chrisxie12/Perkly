@@ -6,6 +6,7 @@ import { getUserContext } from "@/lib/auth/session";
 import { setConversationBlocked } from "@/features/chat/actions";
 import { getConversation } from "@/features/chat/queries";
 import { ChatRoom } from "@/features/chat/room/chat-room";
+import { ChatLoadError } from "@/features/chat/room/load-error";
 import { RoomHeader } from "@/features/chat/room/room-header";
 import { getChatPref, loadRoom } from "@/features/chat/room/server";
 import { ChatMenu } from "@/features/chat/room/chat-menu";
@@ -41,18 +42,23 @@ export default async function MerchantChatPage({ params }: PageProps<"/merchant/
             You&apos;ve blocked {name}. They can&apos;t send you messages until you unblock them.
           </p>
         )}
-        <ChatRoom
-          kind="shop"
-          chatId={id}
-          me={me}
-          otherName={name}
-          initialMessages={room.messages}
-          initialReactions={room.reactions}
-          initialOtherReadAt={chat.other_read_at ?? null}
-          blocked={Boolean(chat.blocked_by_student)}
-          blockedText={`${name} has blocked your business, so you can't send messages.`}
-          emptyText="No messages yet."
-        />
+        {room.ok ? (
+          <ChatRoom
+            kind="shop"
+            chatId={id}
+            me={me}
+            otherName={name}
+            initialMessages={room.messages}
+            initialReactions={room.reactions}
+            initialOtherReadAt={chat.other_read_at ?? null}
+            hideSeen={Boolean(chat.blocked || chat.blocked_by_student)}
+            blocked={Boolean(chat.blocked_by_student)}
+            blockedText={`${name} has blocked your business, so you can't send messages.`}
+            emptyText="No messages yet."
+          />
+        ) : (
+          <ChatLoadError />
+        )}
       </div>
     </AreaShell>
   );
