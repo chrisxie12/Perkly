@@ -12,7 +12,10 @@ import {
   reach,
   reactionKey,
   reconcile,
+  restoreUnsent,
+  serializeUnsent,
   sortRoom,
+  unsentKey,
   windowIds,
   type SyncCursor,
   type SyncResult,
@@ -341,5 +344,72 @@ describe("offline actions don't break the chat", () => {
         expect(src).not.toMatch(new RegExp(`await ${name}\\(`));
       }
     }
+  });
+});
+
+describe("unsent messages survive a reload", () => {
+  it("keeps only messages that definitely failed, by person and chat", () => {
+    const list = [
+      msg(1, 0),
+      local("failed", 10, { failed: true, body: "offline test", reply_to: id(1) }),
+      local("sending", 11, { pending: true, body: "in flight" }),
+    ];
+    const raw = serializeUnsent(list);
+    const back = restoreUnsent(raw);
+    expect(back).toEqual([
+      {
+        id: "temp-failed",
+        mine: true,
+        body: "offline test",
+        created_at: at(10),
+        reply_to: id(1),
+        photo_path: null,
+        failed: true,
+        pending: false,
+      },
+    ]);
+    // Still sending may already have reached the server: never kept, so a retry can't duplicate it.
+    expect(raw).not.toContain("in flight");
+    expect(unsentKey("shop", "c1", "u1")).not.toBe(unsentKey("shop", "c1", "u2"));
+  });
+
+  it("keeps a failed photo message's words but not the photo, and drops a photo-only one", () => {
+    const raw = serializeUnsent([
+      local("words", 1, { failed: true, body: "look", photo_path: "pending", file: {} as File }),
+      local("only", 2, { failed: true, body: "", photo_path: "pending", file: {} as File }),
+    ]);
+    expect(restoreUnsent(raw).map((m) => [m.id, m.body, m.photo_path])).toEqual([["temp-words", "look", null]]);
+  });
+
+  it("clears the store when nothing is unsent, and ignores anything malformed", () => {
+    expect(serializeUnsent([msg(1, 0), local("x", 1, { pending: true })])).toBeNull();
+    for (const bad of [
+      null,
+      "",
+      "nope",
+      "{}",
+      '[{"id":"real-id","body":"x","created_at":"2026-11-29T10:00:00Z"}]',
+      '[{"id":"temp-a","body":5}]',
+    ]) {
+      expect(restoreUnsent(bad)).toEqual([]);
+    }
+  });
+
+  it("a restored message merges after the confirmed ones and survives a catch-up", () => {
+    const restored = restoreUnsent(serializeUnsent([local("a", 5, { failed: true, body: "offline test" })]));
+    let state = {
+      messages: mergeMessages([msg(1, 0), msg(2, 10)], restored),
+      reactions: [] as RoomReaction[],
+      otherReadAt: null as string | null,
+    };
+    state = reconcile(
+      state,
+      emptyResult({
+        messages: [msg(3, 20)],
+        window: [id(2), id(1)],
+        present: [1, 2].map((n) => ({ id: id(n), pinned_at: null, expires_at: null, once: false })),
+      }),
+    );
+    expect(ids(state.messages)).toEqual([id(1), id(2), id(3), "temp-a"]);
   });
 });

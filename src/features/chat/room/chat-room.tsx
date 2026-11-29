@@ -6,7 +6,20 @@ import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { playSound } from "@/lib/sound";
 import { leaveRoom, markRoomRead, pinMessage, reactInRoom, sendRoomMessage, setDisappear, syncRoom } from "./actions";
-import { confirmSent, createSyncRunner, laterOf, mergeMessages, newestConfirmed, reach, reactionKey, reconcile, windowIds } from "./sync";
+import {
+  confirmSent,
+  createSyncRunner,
+  laterOf,
+  mergeMessages,
+  newestConfirmed,
+  reach,
+  reactionKey,
+  reconcile,
+  restoreUnsent,
+  serializeUnsent,
+  unsentKey,
+  windowIds,
+} from "./sync";
 import { PHOTO_REFRESH_GAP_MS, applySigning, clearRefusals, dueForRefresh, isDuplicate, signPhotoPaths } from "./photo-links";
 import { isBigEmoji } from "./emoji";
 import { EmojiPanel, EmojiSheet } from "./emoji-picker";
@@ -137,6 +150,31 @@ export function ChatRoom({
   useEffect(() => {
     messagesRef.current = allMessages;
   }, [allMessages]);
+  // Messages that didn't send survive a reload of the page (this tab only), so nothing typed is lost.
+  const storeKey = unsentKey(kind, chatId, me.userId);
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    let saved: RoomMessage[] = [];
+    try {
+      saved = restoreUnsent(sessionStorage.getItem(storeKey));
+    } catch {
+      // Storage blocked: nothing to restore.
+    }
+    if (saved.length) queueMicrotask(() => setMessages((list) => mergeMessages(list, saved)));
+  }, [storeKey]);
+  useEffect(() => {
+    if (!restored.current) return;
+    try {
+      const value = serializeUnsent(allMessages);
+      if (value) sessionStorage.setItem(storeKey, value);
+      else sessionStorage.removeItem(storeKey);
+    } catch {
+      // Storage full or blocked: unsent messages still show until the page reloads.
+    }
+  }, [allMessages, storeKey]);
+
   /** Pins and reactions this device changed and is still waiting to hear back about. */
   const inFlight = useRef({ pins: new Set<string>(), reactions: new Set<string>() });
   /** Where each unsent photo was uploaded, by message id, so a retry reuses it. */

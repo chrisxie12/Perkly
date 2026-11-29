@@ -253,3 +253,58 @@ export async function reach<T extends { ok: boolean }>(
     };
   }
 }
+
+/**
+ * Unsent messages survive a page reload. On a patchy connection the app can reload the whole
+ * page (Next.js falls back to a full navigation when a background refresh fails), which would
+ * otherwise wipe a message marked "not sent". Only messages that definitely failed are kept,
+ * never ones still sending (they may have reached the server), and only their text: a photo
+ * can't be kept, so a failed photo message keeps its words and asks for the photo again.
+ * Stored for this tab only (sessionStorage), per person and chat.
+ */
+export const unsentKey = (kind: string, chatId: string, userId: string) => `perqly:unsent:${kind}:${chatId}:${userId}`;
+
+type StoredUnsent = { id: string; body: string; created_at: string; reply_to: string | null; hadPhoto: boolean };
+
+export function serializeUnsent(messages: RoomMessage[]) {
+  const failed: StoredUnsent[] = messages
+    .filter((m) => isLocal(m) && m.failed && (m.body || m.file || m.photo_path))
+    .map((m) => ({
+      id: m.id,
+      body: m.body,
+      created_at: m.created_at,
+      reply_to: m.reply_to,
+      hadPhoto: Boolean(m.file || m.photo_path),
+    }));
+  return failed.length ? JSON.stringify(failed) : null;
+}
+
+export function restoreUnsent(raw: string | null): RoomMessage[] {
+  if (!raw) return [];
+  try {
+    const list = JSON.parse(raw) as unknown;
+    if (!Array.isArray(list)) return [];
+    return list.flatMap((x): RoomMessage[] => {
+      const s = x as Partial<StoredUnsent>;
+      if (typeof s.id !== "string" || !s.id.startsWith("temp-") || typeof s.body !== "string" || typeof s.created_at !== "string")
+        return [];
+      if (Number.isNaN(new Date(s.created_at).getTime()) || s.body.length > 1000) return [];
+      // The photo can't come back after a reload: keep the words; with no words there's nothing to keep.
+      if (!s.body && s.hadPhoto) return [];
+      return [
+        {
+          id: s.id,
+          mine: true,
+          body: s.body,
+          created_at: s.created_at,
+          reply_to: typeof s.reply_to === "string" ? s.reply_to : null,
+          photo_path: null,
+          failed: true,
+          pending: false,
+        },
+      ];
+    });
+  } catch {
+    return [];
+  }
+}
