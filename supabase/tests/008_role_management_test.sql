@@ -42,7 +42,7 @@ insert into public.institution_reviewers (institution_id, user_id, role) values 
 insert into public.platform_staff (user_id, role) values (:'prev', 'reviewer'), (:'psupport', 'support');
 
 -- 1. my_reviewable_institutions() matches who can decide -----------------------
-select tests.as_user(:'grev');
+select tests.as_user(:'grev', 'aal2');
 select is((select string_agg(short_name || ':' || via, ',') from public.my_reviewable_institutions()), 'GCTU:institution',
   'an institution reviewer can review only their own institution');
 select tests.as_user(:'tadmin', 'aal1');
@@ -77,7 +77,7 @@ select throws_ok(format('select * from public.get_institution_reviewers(%L)', :'
 select tests.as_user(:'tadmin', 'aal1');
 select throws_ok(format('select * from public.get_institution_reviewers(%L)', :'testu'), 'P0001', 'forbidden',
   'without two-factor, an institution admin cannot list reviewers');
-select tests.as_user(:'grev');
+select tests.as_user(:'grev', 'aal2');
 select throws_ok(format('select * from public.get_institution_reviewers(%L)', :'gctu'), 'P0001', 'forbidden',
   'a plain reviewer cannot list other reviewers'' names');
 select tests.as_user(:'psupport', 'aal2');

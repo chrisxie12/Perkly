@@ -11,10 +11,10 @@ returns uuid language sql as $$
   values (gen_random_uuid(), p_email, jsonb_build_object('full_name', p_name))
   returning id;
 $$;
-create function tests.as_user(p_id uuid)
+create function tests.as_user(p_id uuid, p_aal text default 'aal1')
 returns void language plpgsql as $$
 begin
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_id, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_id, 'role', 'authenticated', 'aal', p_aal)::text, true);
   execute 'set local role authenticated';
 end;
 $$;
@@ -63,7 +63,7 @@ select public.upsert_student_profile(:'gctu');
 select public.start_verification_application() as akos_app \gset
 insert into storage.objects (bucket_id, name) values ('verification-documents', :'akos' || '/' || :'akos_app' || '/id-card.webp'), ('verification-documents', :'akos' || '/' || :'akos_app' || '/selfie.webp');
 select public.submit_verification_application(:'akos_app', 'GCTU/9', :'akos' || '/' || :'akos_app' || '/id-card.webp', :'akos' || '/' || :'akos_app' || '/selfie.webp');
-select tests.as_user(:'rev');
+select tests.as_user(:'rev', 'aal2');
 select public.decide_verification(:'akos_app', 'request_resubmission', null, 'Selfie is blurred');
 select tests.as_user(:'akos');
 select is((public.get_my_student_status() -> 'application' ->> 'status'), 'resubmission_requested', 'the reviewer asked for changes');

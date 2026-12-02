@@ -128,10 +128,9 @@ export function decideAccess(area: Area, ctx: UserContext): AccessDecision {
       return ctx.merchantRoles.some((m) => m.role === "owner") && ctx.aal !== "aal2" ? { kind: "mfa" } : { kind: "allow" };
     case "institution": {
       if (ctx.institutionRoles.length === 0 && ctx.delegatedInstitutions.length === 0) return { kind: "forbidden" };
-      // Institution admins and Perqly staff reviewing delegated schools need two-factor;
-      // the database refuses their decisions without it.
-      const needsTwoFactor = ctx.institutionRoles.some((r) => r.role === "admin") || ctx.institutionRoles.length === 0;
-      return needsTwoFactor && ctx.aal !== "aal2" ? { kind: "mfa" } : { kind: "allow" };
+      // Everyone who reviews needs two-factor: institution reviewers and admins, and Perqly
+      // staff. The database refuses the queue, documents and decisions without it.
+      return ctx.aal === "aal2" ? { kind: "allow" } : { kind: "mfa" };
     }
     case "admin":
       if (!ctx.platformRole) return { kind: "forbidden" };

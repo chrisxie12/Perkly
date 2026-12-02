@@ -54,12 +54,11 @@ describe("decideAccess", () => {
     expect(decideAccess("institution", base)).toEqual({ kind: "forbidden" });
   });
 
-  it("lets reviewers in without two-factor, but requires it for institution admins", () => {
-    expect(decideAccess("institution", { ...base, institutionRoles: [{ ...gctu, role: "reviewer" }] })).toEqual({ kind: "allow" });
-    expect(decideAccess("institution", { ...base, institutionRoles: [{ ...gctu, role: "admin" }] })).toEqual({ kind: "mfa" });
-    expect(decideAccess("institution", { ...base, aal: "aal2", institutionRoles: [{ ...gctu, role: "admin" }] })).toEqual({
-      kind: "allow",
-    });
+  it("requires two-factor from every institution reviewer and admin", () => {
+    for (const role of ["reviewer", "admin"] as const) {
+      expect(decideAccess("institution", { ...base, institutionRoles: [{ ...gctu, role }] })).toEqual({ kind: "mfa" });
+      expect(decideAccess("institution", { ...base, aal: "aal2", institutionRoles: [{ ...gctu, role }] })).toEqual({ kind: "allow" });
+    }
   });
 
   it("requires a staff role and two-factor for the admin area", () => {

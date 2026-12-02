@@ -45,7 +45,7 @@ select tests.as_postgres();
 update public.student_profiles set verification_status = 'verified', verified_at = now(), verified_until = now() + interval '10 days' where user_id in (:'s1', :'s2');
 
 -- 1. Institution pages --------------------------------------------------------------
-select tests.as_user(:'reviewer');
+select tests.as_user(:'reviewer', 'aal2');
 select is((select count(*)::int from public.institution_overview()), 1, 'a reviewer sees an overview row for their institution only');
 select is((select verified || '/' || expiring_30d from public.institution_overview()), '1/1', 'the overview counts verified and soon-expiring students');
 select is((select full_name || '/' || programme from public.institution_students(:'gctu')), 'Ama Mensah/BSc IT', 'a reviewer lists their verified students');

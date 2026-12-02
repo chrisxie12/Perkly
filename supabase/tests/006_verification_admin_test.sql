@@ -155,7 +155,7 @@ select public.upsert_student_profile(:'testu');
 select public.start_verification_application() as afua_app \gset
 select public.withdraw_verification_application(:'afua_app');
 
-select tests.as_user(:'newrev');
+select tests.as_user(:'newrev', 'aal2');
 select public.decide_verification(:'ama_app', 'approve');
 select public.decide_verification(:'esi_app', 'reject', 'not_enrolled');
 select tests.as_postgres();

@@ -80,13 +80,13 @@ select throws_ok(format('select public.appoint_institution_reviewer(%L, %L)', :'
 select tests.as_postgres();
 
 -- Isolation between institutions
-select tests.as_user(:'greviewer');
+select tests.as_user(:'greviewer', 'aal2');
 select set_eq($$ select institution_id from public.institution_reviewers $$, array[:'gctu'::uuid, :'gctu'::uuid],
   'a GCTU reviewer sees only GCTU appointments');
 select is((public.get_my_context() -> 'institution_roles' -> 0 ->> 'short_name'), 'GCTU', 'get_my_context reports the reviewer role');
 select tests.as_postgres();
 
-select tests.as_user(:'oreviewer');
+select tests.as_user(:'oreviewer', 'aal2');
 select is_empty(format('select id from public.institution_reviewers where institution_id = %L', :'gctu'),
   'another institution''s reviewer cannot see GCTU appointments');
 select tests.as_postgres();

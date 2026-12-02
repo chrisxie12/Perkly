@@ -116,10 +116,11 @@ describe("phase 2 routing", () => {
     expect(decideAccess("institution", staff).kind).toBe("forbidden");
   });
 
-  it("lets a plain institution reviewer in without two-factor", async () => {
+  it("asks a plain institution reviewer for two-factor (Stage 2), and lets them in with it", async () => {
     const { decideAccess } = await import("@/lib/auth/roles");
-    const reviewer = ctx({ aal: "aal1", institutionRoles: [{ institutionId: du.institutionId, shortName: "TU", role: "reviewer" }] });
-    expect(decideAccess("institution", reviewer).kind).toBe("allow");
+    const roles = [{ institutionId: du.institutionId, shortName: "TU", role: "reviewer" as const }];
+    expect(decideAccess("institution", ctx({ aal: "aal1", institutionRoles: roles })).kind).toBe("mfa");
+    expect(decideAccess("institution", ctx({ aal: "aal2", institutionRoles: roles })).kind).toBe("allow");
   });
 
   it("reads delegated schools from the database context, and copes with older responses", async () => {
