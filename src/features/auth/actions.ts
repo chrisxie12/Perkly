@@ -150,6 +150,7 @@ export async function signOut(): Promise<void> {
 export async function startTotpEnrollment(): Promise<{ ok: true; enrollment: TotpEnrollment } | { ok: false; message: string }> {
   if (!hasSupabaseEnv()) return { ok: false, message: notConfigured.message! };
   const ctx = await getUserContext();
+  // Only accounts that must use two-factor can enrol: staff, institution reviewers and admins, business owners.
   if (!ctx || !requiresTwoFactor(ctx)) return { ok: false, message: "Your account doesn't need two-step verification." };
   const supabase = await createClient();
 

@@ -53,6 +53,8 @@ select tests.create_user('reviewer@other.example', 'Other Reviewer') as oreviewe
 select tests.create_user('selfie.reviewer@gctu.example', 'Student Reviewer') as selfrev \gset
 insert into public.institution_reviewers (institution_id, user_id, role) values
   (:'gctu', :'greviewer', 'reviewer'), (:'gctu', :'gadmin', 'admin'), (:'other', :'oreviewer', 'reviewer'), (:'gctu', :'selfrev', 'reviewer');
+-- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
+insert into auth.mfa_factors (user_id, factor_type, status) values (:'greviewer', 'totp', 'verified'), (:'gadmin', 'totp', 'verified'), (:'oreviewer', 'totp', 'verified'), (:'selfrev', 'totp', 'verified');
 
 -- 1. Register with a personal email only ------------------------------------
 select is((select email from auth.users where id = :'ama'), 'ama.personal@gmail.example', 'a student signs up with a personal email');
@@ -120,7 +122,7 @@ select is((select institutional_email::text || ' listed=' || institutional_email
   'kofi.mensah@st.gctu.example listed=true', 'an optional institutional email travels with the application for the reviewer');
 
 -- 5. Reviewers from another institution see and decide nothing -------------------
-select tests.as_user(:'oreviewer');
+select tests.as_user(:'oreviewer', 'aal2');
 select is_empty($$ select id from public.student_verifications $$, 'another institution''s reviewer cannot see GCTU applications');
 select is_empty($$ select name from storage.objects where bucket_id = 'verification-documents' $$, 'nor GCTU students'' documents');
 select throws_ok(format('select public.decide_verification(%L, %L)', :'ama_app', 'approve'), 'P0001', 'forbidden',
@@ -136,7 +138,7 @@ select throws_ok(format('select public.decide_verification(%L, %L)', :'ama_app',
 select tests.as_postgres();
 
 -- 7. A reviewer who is also a student cannot review their own application ------
-select tests.as_user(:'selfrev');
+select tests.as_user(:'selfrev', 'aal2');
 select public.upsert_student_profile(:'gctu');
 select public.start_verification_application() as self_app \gset
 insert into storage.objects (bucket_id, name) values ('verification-documents', :'selfrev' || '/' || :'self_app' || '/id-card.webp'), ('verification-documents', :'selfrev' || '/' || :'self_app' || '/selfie.webp');
@@ -146,7 +148,7 @@ select throws_ok(format('select public.decide_verification(%L, %L)', :'self_app'
 select tests.as_postgres();
 
 -- 8. The GCTU reviewer decides --------------------------------------------------
-select tests.as_user(:'greviewer');
+select tests.as_user(:'greviewer', 'aal2');
 select is(jsonb_typeof(public.get_verification_document_paths(:'ama_app') -> 'id_card'), 'string', 'the institution''s reviewer can get the documents');
 select is((select count(*)::int from storage.objects where name like :'ama' || '/%'), 2, 'storage lets the reviewer read the documents');
 select throws_ok(format('select public.decide_verification(%L, %L)', :'kofi_app', 'reject'), 'P0001', 'reason_required', 'a rejection needs a reason');
@@ -175,7 +177,7 @@ select public.start_verification_application() as yaa_app \gset
 insert into storage.objects (bucket_id, name) values ('verification-documents', :'yaa' || '/' || :'yaa_app' || '/id-card.webp'), ('verification-documents', :'yaa' || '/' || :'yaa_app' || '/selfie.webp');
 select public.submit_verification_application(:'yaa_app', 'gctu-2023-0001', :'yaa' || '/' || :'yaa_app' || '/id-card.webp', :'yaa' || '/' || :'yaa_app' || '/selfie.webp');
 select tests.as_postgres();
-select tests.as_user(:'greviewer');
+select tests.as_user(:'greviewer', 'aal2');
 select throws_ok(format('select public.decide_verification(%L, %L)', :'yaa_app', 'approve'), 'P0001', 'student_id_in_use',
   'a student ID already verified on another account cannot be approved again');
 select lives_ok(format('select public.decide_verification(%L, %L, %L)', :'yaa_app', 'reject', 'duplicate_account'), 'the reviewer can reject with a reason');

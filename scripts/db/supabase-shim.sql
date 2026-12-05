@@ -50,9 +50,15 @@ create table auth.sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade
 );
+-- Mirrors the columns Perqly reads on Supabase (auth.factor_type, auth.factor_status).
+create type auth.factor_type as enum ('totp', 'webauthn', 'phone');
+create type auth.factor_status as enum ('unverified', 'verified');
 create table auth.mfa_factors (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade
+  user_id uuid not null references auth.users (id) on delete cascade,
+  factor_type auth.factor_type not null default 'totp',
+  status auth.factor_status not null default 'unverified',
+  created_at timestamptz not null default now()
 );
 
 create function auth.jwt() returns jsonb language sql stable as $$

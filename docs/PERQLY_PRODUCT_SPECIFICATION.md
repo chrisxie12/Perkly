@@ -223,7 +223,7 @@ Only authorised merchant users can manage their business. Every action is checke
 
 ## 10. Institution dashboard (`/institution`)
 
-- Reviewer sign-in with two-factor authentication for institution admins.
+- Reviewer sign-in with two-factor authentication for every reviewer and institution admin (Stage 2).
 - Verification queue: only the institution's own students' requests, oldest first, with waiting time shown.
 - Review screen: student ID number, the optional institutional email if included (marked confirmed or not, and whether its domain is on the institution's list, both for information only), programme, level, graduation year, and the ID photo and selfie through short-lived signed links (every view logged).
 - Approve, reject with a reason, or request resubmission with a note.
