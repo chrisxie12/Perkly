@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DealCard, PopularCard } from "@/features/students/app/deal-card";
-import { ArrowRight, ChevronRight, Flame, Hourglass, Lock, ScanLine, Search, Store } from "lucide-react";
+import { ArrowRight, ChevronRight, Flame, Hourglass, Lock, Search, Store } from "lucide-react";
 import { AreaShell } from "@/components/layout/area-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { getUserContext } from "@/lib/auth/session";
@@ -68,7 +68,6 @@ export default async function DealsPage({ searchParams }: PageProps<"/student">)
   const hour = new Date().getUTCHours(); // Ghana is on UTC all year.
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const popular = near.slice(0, 4);
-  const scanHref = verified ? "/student/scan" : view === "needs_profile" ? "/student/profile" : "/student/verify";
   return (
     <AreaShell area="student">
       <div className="-mx-4 sm:mx-0">
@@ -82,7 +81,7 @@ export default async function DealsPage({ searchParams }: PageProps<"/student">)
           <form
             role="search"
             action="/student"
-            className="mt-4 flex h-[3.75rem] items-center gap-2.5 rounded-[20px] bg-white pr-1.5 pl-4 shadow-[0_2px_10px_rgba(15,23,42,0.06)] ring-1 ring-ink-200/50 focus-within:ring-2 focus-within:ring-blue-500 dark:rounded-[16px] dark:shadow-none dark:ring-[#222C3F] dark:focus-within:ring-[#7C3AED]"
+            className="mt-4 flex h-[3.75rem] items-center gap-2.5 rounded-[20px] bg-white pr-4 pl-4 shadow-[0_2px_10px_rgba(15,23,42,0.06)] ring-1 ring-ink-200/50 focus-within:ring-2 focus-within:ring-blue-500 dark:rounded-[16px] dark:shadow-none dark:ring-[#222C3F] dark:focus-within:ring-[#7C3AED]"
           >
             {category && <input type="hidden" name="category" value={category} />}
             <Search className="size-5 shrink-0 text-ink-900 dark:text-[#94A3B8]" aria-hidden />
@@ -98,14 +97,6 @@ export default async function DealsPage({ searchParams }: PageProps<"/student">)
               autoComplete="off"
               className="h-full min-w-0 flex-1 bg-transparent text-base text-ink-900 outline-none placeholder:text-ink-600 dark:placeholder:text-[#94A3B8]"
             />
-            <span aria-hidden className="h-7 w-px bg-ink-200 dark:hidden" />
-            <Link
-              href={scanHref}
-              aria-label={verified ? "Scan to redeem" : "Scan to redeem, after you're verified"}
-              className={`grid size-12 shrink-0 place-items-center rounded-[15px] dark:rounded-[12px] ${verified ? "bg-blue-500 text-white dark:bg-[#7C3AED]" : "bg-ink-200 text-ink-700 dark:bg-[#222C3F] dark:text-[#94A3B8]"}`}
-            >
-              {verified ? <ScanLine className="size-6" aria-hidden /> : <Lock className="size-5" aria-hidden />}
-            </Link>
           </form>
 
           {live && (

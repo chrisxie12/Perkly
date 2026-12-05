@@ -65,11 +65,16 @@ describe("Organise area", () => {
 });
 
 describe("Campus menu items", () => {
-  it("shows Campus as the fifth student tab only while Campus is switched on (off for the pilot)", () => {
+  it("lists Campus in the student menu only while Campus is switched on (off for the pilot)", () => {
     const off = navFor("student", { ctx: base, verification: "verified" }).tabs.map((t) => t.label);
     const on = navFor("student", { ctx: base, verification: "verified", campus: true }).tabs.map((t) => t.label);
-    expect(off).toEqual(["Home", "Explore", "Resources", "My Deals"]);
-    expect(on).toEqual(["Home", "Explore", "Resources", "My Deals", "Campus"]);
+    // Campus never takes a tab; when it's on, it's in the "You" list beside Resources.
+    expect(off).toEqual(["Home", "Explore", "Scan", "My Deals", "Me"]);
+    expect(on).toEqual(["Home", "Explore", "Scan", "My Deals", "Me"]);
+    const you = (campus: boolean) =>
+      navFor("student", { ctx: base, verification: "verified", campus }).groups.flatMap((g) => g.items.map((i) => i.key));
+    expect(you(true)).toContain("campus");
+    expect(you(false)).not.toContain("campus");
   });
 
   it("limits the admin Campus pages by staff role", () => {

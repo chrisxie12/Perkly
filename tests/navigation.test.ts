@@ -35,25 +35,32 @@ const instAdmin: NavContext = { ctx: ctx({ institutionRoles: [{ institutionId: "
 const staff = (platformRole: UserContext["platformRole"]): NavContext => ({ ctx: ctx({ platformRole }) });
 
 describe("menus by role", () => {
-  it("gives students Home, Explore, Resources and My Deals, plus Campus when it's switched on", () => {
-    expect(labels("student", student)).toEqual(["Home", "Explore", "Resources", "My Deals"]);
-    expect(labels("student", { ...student, campus: true })).toEqual(["Home", "Explore", "Resources", "My Deals", "Campus"]);
-    // "Me" is the slide-in panel and Scan is in Home's search bar, not tabs; the sidebar still lists both.
-    const sidebar = navFor("student", student).groups.flatMap((g) => g.items.map((i) => i.key));
-    expect(sidebar).toContain("me");
-    expect(sidebar).toContain("scan");
+  it("gives students Home, Explore, Scan, My Deals and Me, with Scan as the raised middle button", () => {
+    expect(labels("student", student)).toEqual(["Home", "Explore", "Scan", "My Deals", "Me"]);
+    // Campus doesn't take a tab when it's switched on; it joins Resources in the "You" list.
+    expect(labels("student", { ...student, campus: true })).toEqual(["Home", "Explore", "Scan", "My Deals", "Me"]);
+    const scan = navFor("student", student).tabs[2];
+    expect(scan).toMatchObject({ key: "scan", href: "/student/scan", emphasis: true });
+    const you = navFor("student", { ...student, campus: true }).groups.find((g) => g.label === "You")?.items.map((i) => i.key);
+    expect(you).toEqual(expect.arrayContaining(["resources", "campus", "saved", "messages", "verify"]));
+    expect(navFor("student", student).groups.find((g) => g.label === "You")?.items.map((i) => i.key)).not.toContain("campus");
   });
 
   it("marks Scan locked and Me needing attention until the student is verified", () => {
-    const meIn = (n: NavContext) =>
-      navFor("student", n)
-        .groups.flatMap((g) => g.items)
-        .find((i) => i.key === "me");
-    const items = navFor("student", { ctx: ctx(), verification: "apply" }).groups.flatMap((g) => g.items);
-    expect(items.find((t) => t.key === "scan")?.badge).toBe("lock");
-    expect(meIn({ ctx: ctx(), verification: "apply" })?.badge).toBe("dot");
-    expect(meIn({ ctx: ctx(), verification: "pending" })?.badge).toBeUndefined();
+    const tab = (n: NavContext, key: string) => navFor("student", n).tabs.find((t) => t.key === key);
+    expect(tab({ ctx: ctx(), verification: "apply" }, "scan")?.badge).toBe("lock");
+    expect(tab({ ctx: ctx(), verification: "pending" }, "scan")?.badge).toBe("lock");
+    expect(tab({ ctx: ctx(), verification: "apply" }, "me")?.badge).toBe("dot");
+    expect(tab({ ctx: ctx(), verification: "pending" }, "me")?.badge).toBeUndefined();
     expect(navFor("student", student).tabs.every((t) => !t.badge)).toBe(true);
+  });
+
+  it("keeps the scanner and live pass inside the Scan tab", () => {
+    const tabs = navFor("student", student).tabs;
+    expect(activeIn(tabs, "/student/scan")).toBe("scan");
+    expect(activeIn(tabs, "/student/scan/code")).toBe("scan");
+    expect(activeIn(tabs, "/student/redeem/abc")).toBe("scan");
+    expect(activeIn(tabs, "/student/me")).toBe("me");
   });
 
   it("gives business managers the five business tabs, and hides live-only tabs before approval", () => {
@@ -154,7 +161,10 @@ describe("active tab", () => {
     expect(activeIn(s, "/student")).toBe("deals");
     expect(activeIn(s, "/student/offers/123")).toBe("deals");
     expect(activeIn(s, "/student/merchants/fresh-fade")).toBe("deals");
-    expect(activeIn(s, "/student/resources/studadata")).toBe("resources");
+    // Resources moved into the "You" list: the sidebar highlights it, no phone tab does.
+    expect(activeIn(s, "/student/resources/studadata")).toBeNull();
+    const sidebar = navFor("student", student).groups.flatMap((g) => g.items);
+    expect(activeIn(sidebar, "/student/resources/studadata")).toBe("resources");
     expect(activeIn(s, "/student/map")).toBe("map");
     expect(activeIn(s, "/student/history")).toBe("savings");
     const m = navFor("merchant", owner).tabs;

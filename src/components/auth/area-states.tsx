@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Lock, ShieldAlert } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
-import { LoadingIndicator } from "@/components/shared/states";
+import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from "./sign-out-button";
 
@@ -14,11 +14,23 @@ function Frame({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * Shown while the server checks the session on a fresh load. It looks like the app's own
+ * frame (a top bar and a page of grey shapes) rather than a separate splash screen, so
+ * opening Perqly feels like the app appearing, not a gate.
+ */
 export function AreaLoading() {
   return (
-    <Frame>
-      <LoadingIndicator className="mt-10" label="Checking your account" />
-    </Frame>
+    <div className="flex min-h-dvh flex-col bg-paper">
+      <div className="pt-safe">
+        <div className="flex h-16 items-center px-4 md:px-5">
+          <Logo />
+        </div>
+      </div>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 sm:px-5 md:pt-12">
+        <PageSkeleton />
+      </main>
+    </div>
   );
 }
 
