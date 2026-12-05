@@ -46,6 +46,8 @@ select tests.create_user('newreviewer@test.example', 'New Reviewer') as newrev \
 select tests.create_user('iadmin@test.example', 'Institution Admin') as iadmin \gset
 insert into public.platform_staff (user_id, role) values (:'padmin', 'admin');
 insert into public.institution_reviewers (institution_id, user_id, role) values (:'testu', :'iadmin', 'admin');
+-- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
+insert into auth.mfa_factors (user_id, factor_type, status) values (:'iadmin', 'totp', 'verified'), (:'newrev', 'totp', 'verified');
 
 -- 1. Email domains ---------------------------------------------------------------
 select tests.as_user(:'bystander', 'aal2');

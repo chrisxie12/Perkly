@@ -164,13 +164,13 @@ export function canManagePlatform(ctx: UserContext): boolean {
   return ctx.platformRole === "admin" || ctx.platformRole === "super_admin";
 }
 
-/** Accounts that must use two-factor: platform staff and institution admins. */
+/**
+ * Accounts that must use two-factor: platform staff, every institution reviewer and
+ * institution admin (Stage 2: the database refuses review without it), and business owners.
+ * Keep in step with decideAccess(), which sends these accounts to /login/mfa.
+ */
 export function requiresTwoFactor(ctx: UserContext): boolean {
-  return (
-    ctx.platformRole !== null ||
-    ctx.institutionRoles.some((role) => role.role === "admin") ||
-    ctx.merchantRoles.some((role) => role.role === "owner")
-  );
+  return ctx.platformRole !== null || ctx.institutionRoles.length > 0 || ctx.merchantRoles.some((role) => role.role === "owner");
 }
 
 /** Institutions this person administers (can manage reviewers). */

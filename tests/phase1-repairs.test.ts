@@ -81,7 +81,7 @@ describe("role consistency", () => {
     expect(canManagePlatform(ctx({}))).toBe(false);
   });
 
-  it("requires two-factor only for staff and institution admins", () => {
+  it("requires two-factor for staff, every institution reviewer and admin, and business owners", () => {
     expect(requiresTwoFactor(ctx({ platformRole: "reviewer" }))).toBe(true);
     expect(
       requiresTwoFactor(
@@ -92,7 +92,7 @@ describe("role consistency", () => {
       requiresTwoFactor(
         ctx({ institutionRoles: [{ institutionId: "44444444-4444-4444-8444-444444444444", shortName: "TU", role: "reviewer" }] }),
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(requiresTwoFactor(ctx({ signupIntent: "merchant" }))).toBe(false);
     expect(requiresTwoFactor(ctx({}))).toBe(false);
   });

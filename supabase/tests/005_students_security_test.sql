@@ -50,6 +50,8 @@ select tests.create_user('reviewer@gctu.example', 'Gctu Reviewer') as greviewer 
 select tests.create_user('reviewer@other.example', 'Other Reviewer') as oreviewer \gset
 select tests.create_user('support@perqly.example', 'Perqly Support') as support \gset
 insert into public.institution_reviewers (institution_id, user_id, role) values (:'gctu', :'greviewer', 'reviewer'), (:'other', :'oreviewer', 'reviewer');
+-- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
+insert into auth.mfa_factors (user_id, factor_type, status) values (:'greviewer', 'totp', 'verified'), (:'oreviewer', 'totp', 'verified');
 insert into public.platform_staff (user_id, role) values (:'support', 'support');
 
 select tests.as_user(:'ama');
