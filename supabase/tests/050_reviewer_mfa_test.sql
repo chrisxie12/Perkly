@@ -94,8 +94,8 @@ insert into public.institution_reviewers (institution_id, user_id, role, status)
   (:'gctu', :'iadmin', 'admin', 'active'), (:'gctu', :'selfrev', 'reviewer', 'active'), (:'gctu', :'gone', 'reviewer', 'removed'),
   (:'gctu', :'susp', 'reviewer', 'active'), (:'other', :'orev', 'reviewer', 'active');
 -- Everyone who reviews has a verified authenticator, except the "no factor" reviewer.
-insert into auth.mfa_factors (user_id, factor_type, status)
-select unnest(array[:'rev', :'lostrev', :'iadmin', :'selfrev', :'gone', :'susp', :'orev']::uuid[]), 'totp', 'verified';
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at)
+select gen_random_uuid(), u, 'totp', 'verified', now(), now() from unnest(array[:'rev', :'lostrev', :'iadmin', :'selfrev', :'gone', :'susp', :'orev']::uuid[]) as u;
 insert into public.platform_staff (user_id, role) values (:'padmin', 'admin'), (:'prev', 'reviewer'), (:'psup', 'support');
 update public.profiles set is_suspended = true where id = :'susp';
 
@@ -150,11 +150,11 @@ select ok(not private.can_review_institution(:'gctu'), 'aal2 without any authent
 select is_empty($$ select id from public.student_verifications $$, 'and the queue stays empty');
 select throws_ok(format('select public.get_verification_document_paths(%L)', :'ama_app'), 'P0001', 'forbidden', 'and no document paths');
 select tests.as_postgres();
-insert into auth.mfa_factors (user_id, factor_type, status) values (:'nofactor', 'totp', 'unverified');
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'nofactor', 'totp', 'unverified', now(), now());
 select tests.as_user(:'nofactor', 'aal2');
 select ok(not private.can_review_institution(:'gctu'), 'an unverified (abandoned) setup does not count');
 select tests.as_postgres();
-insert into auth.mfa_factors (user_id, factor_type, status) values (:'nofactor', 'phone', 'verified');
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'nofactor', 'phone', 'verified', now(), now());
 select tests.as_user(:'nofactor', 'aal2');
 select ok(not private.can_review_institution(:'gctu'), 'only an authenticator app (TOTP) counts');
 select tests.as_postgres();

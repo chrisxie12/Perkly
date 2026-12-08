@@ -50,15 +50,25 @@ create table auth.sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade
 );
--- Mirrors the columns Perqly reads on Supabase (auth.factor_type, auth.factor_status).
+-- Matches Supabase's real auth.mfa_factors (checked on the staging database, 8 Dec 2026):
+-- id, factor_type, status, created_at and updated_at are NOT NULL with no defaults, so a
+-- fixture that leaves any of them out fails here exactly as it does in CI.
 create type auth.factor_type as enum ('totp', 'webauthn', 'phone');
 create type auth.factor_status as enum ('unverified', 'verified');
 create table auth.mfa_factors (
-  id uuid primary key default gen_random_uuid(),
+  id uuid primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
-  factor_type auth.factor_type not null default 'totp',
-  status auth.factor_status not null default 'unverified',
-  created_at timestamptz not null default now()
+  friendly_name text,
+  factor_type auth.factor_type not null,
+  status auth.factor_status not null,
+  created_at timestamptz not null,
+  updated_at timestamptz not null,
+  secret text,
+  phone text,
+  last_challenged_at timestamptz unique,
+  web_authn_credential jsonb,
+  web_authn_aaguid uuid,
+  last_webauthn_challenge_data jsonb
 );
 
 create function auth.jwt() returns jsonb language sql stable as $$

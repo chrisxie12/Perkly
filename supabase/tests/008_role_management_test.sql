@@ -40,7 +40,7 @@ select tests.create_user('support@perqly.example', 'Perqly Support') as psupport
 select tests.create_user('student@personal.example', 'Plain Student') as student \gset
 insert into public.institution_reviewers (institution_id, user_id, role) values (:'gctu', :'grev', 'reviewer'), (:'testu', :'tadmin', 'admin');
 -- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
-insert into auth.mfa_factors (user_id, factor_type, status) values (:'grev', 'totp', 'verified'), (:'tadmin', 'totp', 'verified');
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'grev', 'totp', 'verified', now(), now()), (gen_random_uuid(), :'tadmin', 'totp', 'verified', now(), now());
 insert into public.platform_staff (user_id, role) values (:'prev', 'reviewer'), (:'psupport', 'support');
 
 -- 1. my_reviewable_institutions() matches who can decide -----------------------

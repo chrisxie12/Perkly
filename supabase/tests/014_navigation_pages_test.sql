@@ -40,7 +40,7 @@ select tests.create_user('new@perqly.example', 'New Staff') as pnew \gset
 insert into public.platform_staff (user_id, role) values (:'psuper', 'super_admin'), (:'padmin', 'admin');
 insert into public.institution_reviewers (institution_id, user_id, role, status) values (:'gctu', :'reviewer', 'reviewer', 'active');
 -- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
-insert into auth.mfa_factors (user_id, factor_type, status) values (:'reviewer', 'totp', 'verified');
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'reviewer', 'totp', 'verified', now(), now());
 select tests.as_user(:'s1'); select public.upsert_student_profile(:'gctu', null, 'BSc IT', 'Level 300');
 select tests.as_user(:'s2'); select public.upsert_student_profile(:'testu');
 select tests.as_postgres();

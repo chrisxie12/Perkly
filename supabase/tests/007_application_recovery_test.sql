@@ -38,7 +38,7 @@ select tests.create_user('rev@test.example', 'Test Reviewer') as rev \gset
 select tests.create_user('other@personal.example', 'Other Student') as other \gset
 insert into public.institution_reviewers (institution_id, user_id, role) values (:'gctu', :'rev', 'reviewer');
 -- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
-insert into auth.mfa_factors (user_id, factor_type, status) values (:'rev', 'totp', 'verified');
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'rev', 'totp', 'verified', now(), now());
 
 -- 1. A draft (created by the first upload) locks the school, and withdrawing it unlocks it.
 select tests.as_user(:'kofi');

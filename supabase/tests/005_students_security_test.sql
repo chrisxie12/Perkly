@@ -51,7 +51,7 @@ select tests.create_user('reviewer@other.example', 'Other Reviewer') as oreviewe
 select tests.create_user('support@perqly.example', 'Perqly Support') as support \gset
 insert into public.institution_reviewers (institution_id, user_id, role) values (:'gctu', :'greviewer', 'reviewer'), (:'other', :'oreviewer', 'reviewer');
 -- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
-insert into auth.mfa_factors (user_id, factor_type, status) values (:'greviewer', 'totp', 'verified'), (:'oreviewer', 'totp', 'verified');
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'greviewer', 'totp', 'verified', now(), now()), (gen_random_uuid(), :'oreviewer', 'totp', 'verified', now(), now());
 insert into public.platform_staff (user_id, role) values (:'support', 'support');
 
 select tests.as_user(:'ama');

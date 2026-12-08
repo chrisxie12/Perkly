@@ -54,7 +54,7 @@ select tests.create_user('selfie.reviewer@gctu.example', 'Student Reviewer') as 
 insert into public.institution_reviewers (institution_id, user_id, role) values
   (:'gctu', :'greviewer', 'reviewer'), (:'gctu', :'gadmin', 'admin'), (:'other', :'oreviewer', 'reviewer'), (:'gctu', :'selfrev', 'reviewer');
 -- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
-insert into auth.mfa_factors (user_id, factor_type, status) values (:'greviewer', 'totp', 'verified'), (:'gadmin', 'totp', 'verified'), (:'oreviewer', 'totp', 'verified'), (:'selfrev', 'totp', 'verified');
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'greviewer', 'totp', 'verified', now(), now()), (gen_random_uuid(), :'gadmin', 'totp', 'verified', now(), now()), (gen_random_uuid(), :'oreviewer', 'totp', 'verified', now(), now()), (gen_random_uuid(), :'selfrev', 'totp', 'verified', now(), now());
 
 -- 1. Register with a personal email only ------------------------------------
 select is((select email from auth.users where id = :'ama'), 'ama.personal@gmail.example', 'a student signs up with a personal email');

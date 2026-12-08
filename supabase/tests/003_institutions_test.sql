@@ -49,7 +49,7 @@ select tests.create_user('student@example.com', 'A Student') as student \gset
 insert into public.institution_reviewers (institution_id, user_id, role) values (:'gctu', :'gadmin', 'admin');
 insert into public.institution_reviewers (institution_id, user_id, role) values (:'other', :'oreviewer', 'reviewer');
 -- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
-insert into auth.mfa_factors (user_id, factor_type, status) values (:'gadmin', 'totp', 'verified'), (:'oreviewer', 'totp', 'verified'), (:'greviewer', 'totp', 'verified');
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'gadmin', 'totp', 'verified', now(), now()), (gen_random_uuid(), :'oreviewer', 'totp', 'verified', now(), now()), (gen_random_uuid(), :'greviewer', 'totp', 'verified', now(), now());
 
 select is((select status::text from public.institutions where slug = 'gctu'), 'pilot', 'GCTU is seeded as a pilot institution');
 
