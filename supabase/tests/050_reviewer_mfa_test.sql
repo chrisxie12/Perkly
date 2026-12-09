@@ -65,7 +65,7 @@ returns void language sql as $$
   from public.student_verifications v where v.id = p_app;
 $$;
 grant execute on all functions in schema tests to anon, authenticated, service_role;
-select plan(68);
+select plan(79);
 select set_config('perqly.seed_pilot', 'on', true);
 
 select id as gctu from public.institutions where slug = 'gctu' \gset
@@ -162,6 +162,25 @@ select tests.as_user(:'rev', 'aal2');
 select throws_ok($$ select private.has_verified_totp() $$, '42501', null, 'the factor check cannot be called directly');
 select tests.as_postgres();
 
+-- A verified non-TOTP factor doesn't count, even beside an abandoned TOTP setup:
+-- a fresh reviewer with only an unverified TOTP and a verified WebAuthn factor.
+select tests.create_user('webauthn@src.example', 'WebAuthn Reviewer') as wanrev \gset
+insert into public.institution_reviewers (institution_id, user_id, role, status) values (:'gctu', :'wanrev', 'reviewer', 'active');
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values
+  (gen_random_uuid(), :'wanrev', 'totp', 'unverified', now(), now()),
+  (gen_random_uuid(), :'wanrev', 'webauthn', 'verified', now(), now());
+select tests.as_user(:'wanrev', 'aal2');
+select ok(not private.can_review_institution(:'gctu'), 'an unverified TOTP plus a verified WebAuthn factor: refused (only a verified TOTP counts)');
+select tests.as_postgres();
+
+-- 3b. A verified TOTP still counts when an abandoned, unverified one sits beside it --
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'rev', 'totp', 'unverified', now(), now());
+select tests.as_user(:'rev', 'aal2');
+select ok(private.can_review_institution(:'gctu'), 'a verified TOTP plus an unverified TOTP, aal2: allowed');
+select tests.as_user(:'rev', 'aal1');
+select ok(not private.can_review_institution(:'gctu'), 'the same factors with an aal1 session: refused');
+select tests.as_postgres();
+
 -- 4. The same reviewer with two-factor can do the job ------------------------------
 select tests.as_user(:'rev', 'aal2');
 select ok(private.can_review_institution(:'gctu'), 'with two-factor the reviewer can review');
@@ -211,6 +230,13 @@ select throws_ok(format('select public.decide_verification(%L, %L)', :'yaa_app',
 select tests.as_user(:'padmin', 'aal2');
 select lives_ok(format('select public.decide_verification(%L, %L)', :'yaa_app', 'approve'),
   'a Perqly admin with two-factor keeps the authority to decide (their rule is unchanged)');
+-- Pinned on purpose: the staff branch checks the aal2 session and suspension
+-- (is_staff), not a current verified factor. Changing that is a separate decision.
+select tests.as_postgres();
+select is((select count(*)::int from auth.mfa_factors where user_id = :'padmin'), 0, 'the Perqly admin fixture has no factor at all');
+select tests.as_user(:'padmin', 'aal2');
+select ok(private.can_review_institution(:'gctu'), 'a Perqly admin with aal2 and no factor row can review: the staff rule is unchanged by this PR');
+select tests.as_postgres();
 
 -- 8. Delegated Perqly reviewers and support -----------------------------------------
 select tests.as_user(:'prev', 'aal1');
@@ -265,6 +291,14 @@ set local role anon;
 select throws_ok(format('select private.can_review_institution(%L)', :'gctu'), '42501', null, 'anonymous visitors cannot run the review check');
 select throws_ok($$ select id from public.student_verifications $$, '42501', null, 'nor read applications');
 reset role;
+
+-- 12. Who can run the two functions ------------------------------------------------
+select ok(not has_function_privilege('anon', 'private.has_verified_totp()', 'execute'), 'anon cannot run has_verified_totp()');
+select ok(not has_function_privilege('authenticated', 'private.has_verified_totp()', 'execute'), 'authenticated cannot run has_verified_totp()');
+select ok(not has_function_privilege('service_role', 'private.has_verified_totp()', 'execute'), 'service_role cannot run has_verified_totp()');
+select ok(has_function_privilege('authenticated', 'private.can_review_institution(uuid)', 'execute'), 'authenticated can run can_review_institution()');
+select ok(not has_function_privilege('anon', 'private.can_review_institution(uuid)', 'execute'), 'anon cannot run can_review_institution()');
+select ok(not has_function_privilege('service_role', 'private.can_review_institution(uuid)', 'execute'), 'service_role cannot run can_review_institution()');
 
 select * from finish();
 rollback;
