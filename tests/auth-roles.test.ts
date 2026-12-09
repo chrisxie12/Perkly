@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areasFor, decideAccess, defaultDestination, parseUserContext, type UserContext } from "@/lib/auth/roles";
+import { areasFor, decideAccess, defaultDestination, parseUserContext, requiresTwoFactor, type UserContext } from "@/lib/auth/roles";
 
 const base: UserContext = {
   userId: "00000000-0000-4000-8000-000000000001",
@@ -54,12 +54,11 @@ describe("decideAccess", () => {
     expect(decideAccess("institution", base)).toEqual({ kind: "forbidden" });
   });
 
-  it("lets reviewers in without two-factor, but requires it for institution admins", () => {
-    expect(decideAccess("institution", { ...base, institutionRoles: [{ ...gctu, role: "reviewer" }] })).toEqual({ kind: "allow" });
-    expect(decideAccess("institution", { ...base, institutionRoles: [{ ...gctu, role: "admin" }] })).toEqual({ kind: "mfa" });
-    expect(decideAccess("institution", { ...base, aal: "aal2", institutionRoles: [{ ...gctu, role: "admin" }] })).toEqual({
-      kind: "allow",
-    });
+  it("requires two-factor from every institution reviewer and admin", () => {
+    for (const role of ["reviewer", "admin"] as const) {
+      expect(decideAccess("institution", { ...base, institutionRoles: [{ ...gctu, role }] })).toEqual({ kind: "mfa" });
+      expect(decideAccess("institution", { ...base, aal: "aal2", institutionRoles: [{ ...gctu, role }] })).toEqual({ kind: "allow" });
+    }
   });
 
   it("requires a staff role and two-factor for the admin area", () => {
@@ -82,5 +81,38 @@ describe("defaultDestination", () => {
     const ctx = { ...base, platformRole: "admin" as const, institutionRoles: [{ ...gctu, role: "reviewer" as const }] };
     expect(defaultDestination(ctx)).toEqual({ kind: "choose", areas: areasFor(ctx) });
     expect(areasFor(ctx)).toEqual(["student", "institution", "admin"]);
+  });
+});
+
+describe("institution area two-factor routing (Stage 2 PR 1)", () => {
+  const delegated = { institutionId: "00000000-0000-4000-8000-0000000000bb", shortName: "DU" };
+  const cases: { name: string; ctx: UserContext }[] = [
+    { name: "plain reviewer", ctx: { ...base, institutionRoles: [{ ...gctu, role: "reviewer" }] } },
+    { name: "institution admin", ctx: { ...base, institutionRoles: [{ ...gctu, role: "admin" }] } },
+    { name: "Perqly reviewer for a delegated school", ctx: { ...base, platformRole: "reviewer", delegatedInstitutions: [delegated] } },
+    {
+      name: "reviewer who also owns a business",
+      ctx: {
+        ...base,
+        institutionRoles: [{ ...gctu, role: "reviewer" }],
+        merchantRoles: [{ merchantId: "00000000-0000-4000-8000-0000000000cc", displayName: "Shop", role: "owner", status: "approved" }],
+      },
+    },
+  ];
+
+  for (const { name, ctx } of cases) {
+    it(`${name}: asked for two-factor at aal1, let in at aal2`, () => {
+      expect(decideAccess("institution", { ...ctx, aal: "aal1" })).toEqual({ kind: "mfa" });
+      expect(decideAccess("institution", { ...ctx, aal: "aal2" })).toEqual({ kind: "allow" });
+    });
+
+    it(`${name}: can set up two-factor, so the redirect never loops`, () => {
+      expect(requiresTwoFactor(ctx)).toBe(true);
+    });
+  }
+
+  it("keeps students and business staff out of the institution area and out of two-factor setup", () => {
+    expect(decideAccess("institution", base)).toEqual({ kind: "forbidden" });
+    expect(requiresTwoFactor(base)).toBe(false);
   });
 });

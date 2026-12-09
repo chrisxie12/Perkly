@@ -20,8 +20,9 @@ async function MfaStep() {
   const { data } = await supabase.auth.mfa.listFactors();
   const verified = data?.totp.find((factor) => factor.status === "verified");
 
-  // Only staff and institution admins set this up. Anyone else who lands here
-  // (an old link, a typed URL) is sent on rather than shown a staff-only screen.
+  // Staff, institution reviewers and admins, and business owners set this up
+  // (requiresTwoFactor). Anyone else who lands here (an old link, a typed URL) is
+  // sent on rather than shown a setup screen they don't need.
   if (!verified && !requiresTwoFactor(ctx)) {
     return (
       <>

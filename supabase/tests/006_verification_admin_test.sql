@@ -46,6 +46,8 @@ select tests.create_user('newreviewer@test.example', 'New Reviewer') as newrev \
 select tests.create_user('iadmin@test.example', 'Institution Admin') as iadmin \gset
 insert into public.platform_staff (user_id, role) values (:'padmin', 'admin');
 insert into public.institution_reviewers (institution_id, user_id, role) values (:'testu', :'iadmin', 'admin');
+-- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'iadmin', 'totp', 'verified', now(), now()), (gen_random_uuid(), :'newrev', 'totp', 'verified', now(), now());
 
 -- 1. Email domains ---------------------------------------------------------------
 select tests.as_user(:'bystander', 'aal2');
@@ -155,7 +157,7 @@ select public.upsert_student_profile(:'testu');
 select public.start_verification_application() as afua_app \gset
 select public.withdraw_verification_application(:'afua_app');
 
-select tests.as_user(:'newrev');
+select tests.as_user(:'newrev', 'aal2');
 select public.decide_verification(:'ama_app', 'approve');
 select public.decide_verification(:'esi_app', 'reject', 'not_enrolled');
 select tests.as_postgres();

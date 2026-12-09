@@ -259,7 +259,7 @@ Invite by email as manager or cashier; assign cashiers to branches; remove acces
 
 ### I1. Reviewer sign-in
 
-Reviewers are invited by email by Perqly (first institution admin) or by their institution admin. They sign in through `/login`; institution admins must also set up two-factor sign-in. A first-time reviewer sees a short guide: what to check, how to decide, and the data-handling rules from the institution's agreement.
+Reviewers are invited by email by Perqly (first institution admin) or by their institution admin. They sign in through `/login` and must set up two-factor sign-in (an authenticator app) before the review area opens; this applies to every reviewer and institution admin. A first-time reviewer sees a short guide: what to check, how to decide, and the data-handling rules from the institution's agreement.
 
 ### I2. Verification queue (`/institution`)
 

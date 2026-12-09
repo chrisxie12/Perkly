@@ -50,6 +50,8 @@ select tests.create_user('reviewer@gctu.example', 'Gctu Reviewer') as greviewer 
 select tests.create_user('reviewer@other.example', 'Other Reviewer') as oreviewer \gset
 select tests.create_user('support@perqly.example', 'Perqly Support') as support \gset
 insert into public.institution_reviewers (institution_id, user_id, role) values (:'gctu', :'greviewer', 'reviewer'), (:'other', :'oreviewer', 'reviewer');
+-- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'greviewer', 'totp', 'verified', now(), now()), (gen_random_uuid(), :'oreviewer', 'totp', 'verified', now(), now());
 insert into public.platform_staff (user_id, role) values (:'support', 'support');
 
 select tests.as_user(:'ama');
@@ -112,19 +114,19 @@ select is_empty($$ select user_id from public.student_profiles $$, 'nor their st
 select is_empty(format('select * from public.get_verification_applicant_names(array[%L]::uuid[])', :'ama_app'), 'nor their names through the function');
 select tests.as_postgres();
 
-select tests.as_user(:'greviewer');
+select tests.as_user(:'greviewer', 'aal2');
 select is_empty(format('select id from public.profiles where id = %L', :'ama'), 'reviewers do not read applicants'' full profile rows');
 select is_empty($$ select user_id from public.student_profiles $$, 'reviewers do not read student_profiles (the application has the snapshot)');
 select is((select full_name from public.get_verification_applicant_names(array[:'ama_app']::uuid[])), 'Ama Kwarteng', 'reviewers get only the applicant''s name');
 select is_empty(format('select * from public.get_verification_applicant_names(array[%L]::uuid[])', :'esi_app'), 'but not for a draft application');
 select tests.as_postgres();
 
-select tests.as_user(:'oreviewer');
+select tests.as_user(:'oreviewer', 'aal2');
 select is_empty(format('select * from public.get_verification_applicant_names(array[%L]::uuid[])', :'ama_app'), 'another institution''s reviewer gets no names');
 select tests.as_postgres();
 
 -- 4. Document reads require an audited view, and stop when documents are deleted ---
-select tests.as_user(:'greviewer');
+select tests.as_user(:'greviewer', 'aal2');
 select is((select count(*)::int from storage.objects where name like :'ama' || '/%'), 0, 'a reviewer cannot read documents without first recording a view');
 select public.get_verification_document_paths(:'ama_app');
 select is((select count(*)::int from storage.objects where name like :'ama' || '/%'), 2, 'after the audited view the reviewer can read them');
@@ -132,7 +134,7 @@ select tests.as_postgres();
 select is((select count(*)::int from public.audit_logs where action = 'verification.documents_viewed' and entity_id = :'ama_app' and actor_id = :'greviewer'), 1, 'the view was audited');
 
 update public.student_verifications set documents_deleted_at = now() where id = :'ama_app';
-select tests.as_user(:'greviewer');
+select tests.as_user(:'greviewer', 'aal2');
 select is((select count(*)::int from storage.objects where name like :'ama' || '/%'), 0, 'once documents_deleted_at is set, reviewers cannot read them');
 select is(public.get_verification_document_paths(:'ama_app') -> 'id_card', 'null'::jsonb, 'and no paths are returned');
 select tests.as_postgres();
@@ -156,7 +158,7 @@ select tests.as_postgres();
 
 -- 6. Academic year end on a short month --------------------------------------------
 update public.institutions set academic_year_end_month = 6, academic_year_end_day = 31 where id = :'gctu';
-select tests.as_user(:'greviewer');
+select tests.as_user(:'greviewer', 'aal2');
 select public.decide_verification(:'ama_app', 'approve');
 select tests.as_postgres();
 select is(to_char((select verified_until from public.student_profiles where user_id = :'ama'), 'MM-DD'), '06-30',
@@ -168,7 +170,7 @@ insert into storage.objects (bucket_id, name) values ('verification-documents', 
 select public.submit_verification_application(:'esi_app', 'GCTU/2024/0099', :'esi' || '/' || :'esi_app' || '/id-card.jpg', :'esi' || '/' || :'esi_app' || '/selfie.webp');
 select tests.as_postgres();
 delete from private.app_settings where key = 'verification.student_id_pepper';
-select tests.as_user(:'greviewer');
+select tests.as_user(:'greviewer', 'aal2');
 select throws_ok(format('select public.decide_verification(%L, %L)', :'esi_app', 'approve'), 'P0001', 'student_id_pepper_missing',
   'without the pepper, approval fails loudly');
 select tests.as_postgres();

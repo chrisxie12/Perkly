@@ -39,13 +39,15 @@ select tests.create_user('admin@perqly.example', 'Perqly Admin') as padmin \gset
 select tests.create_user('new@perqly.example', 'New Staff') as pnew \gset
 insert into public.platform_staff (user_id, role) values (:'psuper', 'super_admin'), (:'padmin', 'admin');
 insert into public.institution_reviewers (institution_id, user_id, role, status) values (:'gctu', :'reviewer', 'reviewer', 'active');
+-- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'reviewer', 'totp', 'verified', now(), now());
 select tests.as_user(:'s1'); select public.upsert_student_profile(:'gctu', null, 'BSc IT', 'Level 300');
 select tests.as_user(:'s2'); select public.upsert_student_profile(:'testu');
 select tests.as_postgres();
 update public.student_profiles set verification_status = 'verified', verified_at = now(), verified_until = now() + interval '10 days' where user_id in (:'s1', :'s2');
 
 -- 1. Institution pages --------------------------------------------------------------
-select tests.as_user(:'reviewer');
+select tests.as_user(:'reviewer', 'aal2');
 select is((select count(*)::int from public.institution_overview()), 1, 'a reviewer sees an overview row for their institution only');
 select is((select verified || '/' || expiring_30d from public.institution_overview()), '1/1', 'the overview counts verified and soon-expiring students');
 select is((select full_name || '/' || programme from public.institution_students(:'gctu')), 'Ama Mensah/BSc IT', 'a reviewer lists their verified students');

@@ -48,6 +48,8 @@ select tests.create_user('reviewer@other.example', 'Other Reviewer') as oreviewe
 select tests.create_user('student@example.com', 'A Student') as student \gset
 insert into public.institution_reviewers (institution_id, user_id, role) values (:'gctu', :'gadmin', 'admin');
 insert into public.institution_reviewers (institution_id, user_id, role) values (:'other', :'oreviewer', 'reviewer');
+-- Reviewers have a verified authenticator factor (Stage 2 PR 1: can_review_institution checks it).
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), :'gadmin', 'totp', 'verified', now(), now()), (gen_random_uuid(), :'oreviewer', 'totp', 'verified', now(), now()), (gen_random_uuid(), :'greviewer', 'totp', 'verified', now(), now());
 
 select is((select status::text from public.institutions where slug = 'gctu'), 'pilot', 'GCTU is seeded as a pilot institution');
 
@@ -80,13 +82,13 @@ select throws_ok(format('select public.appoint_institution_reviewer(%L, %L)', :'
 select tests.as_postgres();
 
 -- Isolation between institutions
-select tests.as_user(:'greviewer');
+select tests.as_user(:'greviewer', 'aal2');
 select set_eq($$ select institution_id from public.institution_reviewers $$, array[:'gctu'::uuid, :'gctu'::uuid],
   'a GCTU reviewer sees only GCTU appointments');
 select is((public.get_my_context() -> 'institution_roles' -> 0 ->> 'short_name'), 'GCTU', 'get_my_context reports the reviewer role');
 select tests.as_postgres();
 
-select tests.as_user(:'oreviewer');
+select tests.as_user(:'oreviewer', 'aal2');
 select is_empty(format('select id from public.institution_reviewers where institution_id = %L', :'gctu'),
   'another institution''s reviewer cannot see GCTU appointments');
 select tests.as_postgres();
