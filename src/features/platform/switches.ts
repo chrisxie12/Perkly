@@ -4,10 +4,37 @@ import { z } from "zod";
 import { hasSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
-export type FeatureSwitches = { friends: boolean; bookings: boolean; campus: boolean };
+export type FeatureSwitches = {
+  friends: boolean;
+  bookings: boolean;
+  campus: boolean;
+  /** Deals, Pass, redemption, merchant tools and student–business chat. */
+  deals: boolean;
+  /** Partner (SRC and institution) review. Perqly staff review either way. */
+  partnerReview: boolean;
+};
 
-/** Everything off when unknown: the pilot shows deals and redemption only. */
-export const PILOT_DEFAULTS: FeatureSwitches = { friends: false, bookings: false, campus: false };
+/**
+ * Everything off when unknown. A failed or malformed read hides Deals and partner review too:
+ * the database refuses those actions while they are paused, so the app must not offer them.
+ */
+export const PILOT_DEFAULTS: FeatureSwitches = { friends: false, bookings: false, campus: false, deals: false, partnerReview: false };
+
+const switchesSchema = z.object({
+  friends: z.boolean(),
+  bookings: z.boolean(),
+  campus: z.boolean(),
+  deals: z.boolean(),
+  partner_review: z.boolean(),
+});
+
+/** Turns the database's answer into switches; anything unexpected reads as all off. */
+export function parseFeatureSwitches(data: unknown): FeatureSwitches {
+  const parsed = switchesSchema.safeParse(data);
+  if (!parsed.success) return PILOT_DEFAULTS;
+  const { partner_review, ...rest } = parsed.data;
+  return { ...rest, partnerReview: partner_review };
+}
 
 /** Which optional features are switched on (super admins change these in Platform settings). */
 export const getFeatureSwitches = cache(async (): Promise<FeatureSwitches> => {
@@ -15,6 +42,5 @@ export const getFeatureSwitches = cache(async (): Promise<FeatureSwitches> => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("feature_switches");
   if (error || !data) return PILOT_DEFAULTS;
-  const parsed = z.object({ friends: z.boolean(), bookings: z.boolean(), campus: z.boolean() }).safeParse(data);
-  return parsed.success ? parsed.data : PILOT_DEFAULTS;
+  return parseFeatureSwitches(data);
 });

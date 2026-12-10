@@ -39,7 +39,8 @@ select tests.create_user('boss@switch.example', 'Perqly Boss') as boss \gset
 insert into public.platform_staff (user_id, role) values (:'padmin', 'admin'), (:'boss', 'super_admin');
 
 select tests.as_user(:'s1');
-select is(public.feature_switches(), '{"friends": false, "bookings": false, "campus": false}'::jsonb, 'the pilot starts with Friends, Bookings and Campus off');
+-- The deactivation PR adds Deals and partner review, both inserted switched on.
+select is(public.feature_switches(), '{"friends": false, "bookings": false, "campus": false, "deals": true, "partner_review": true}'::jsonb, 'the pilot starts with Friends, Bookings and Campus off, and Deals and partner review on');
 select throws_ok(format('select public.admin_set_feature_switch(%L, true)', 'pilot.friends_enabled'), 'P0001', 'forbidden', 'students cannot switch features');
 
 select tests.as_user(:'padmin', 'aal2');
