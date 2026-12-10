@@ -55,3 +55,35 @@ jobs:
       - name: Schema lint
         # --fail-on: without it, lint reports errors but still exits successfully.
         run: supabase db lint --level error --fail-on error
+      # Gate 6b: two real database sessions race to pause billing, then to extend cover.
+      # It commits test rows, so it runs last, on this throwaway database only.
+      - name: Billing pause concurrency
+        env:
+          PERQLY_DISPOSABLE_DB: "yes"
+        run: bash scripts/db/concurrency-test.sh
+
+  storage:
+    # Gates 3 and 4 against real Storage: signed links before and after partner review is
+    # switched off, and support staff reaching no document. Needs the full local stack.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.1.0
+      # Postgres, Auth, Storage and the API gateway; services the tests don't use are skipped.
+      # If the stack can't start, this step fails the job: it never reports success without running.
+      - name: Start local Supabase
+        run: supabase start -x studio,edge-runtime,logflare,vector,imgproxy,realtime,supavisor
+      - name: Signed-link and role-boundary tests
+        run: |
+          set -a
+          eval "$(supabase status -o env)"
+          set +a
+          npm run test:integration
