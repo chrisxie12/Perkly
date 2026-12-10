@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEALS_PAUSED_MESSAGE } from "@/features/platform/paused";
 
 export const money = (value: number | string | null | undefined) =>
   `GH₵${Number(value ?? 0).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -102,6 +103,8 @@ export function offerErrorMessage(code: string | undefined): string {
   if (code?.includes("run_days_invalid")) return "Pick at least one day.";
   if (code?.includes("run_times_invalid")) return "The end time must be after the start, on the same day.";
   switch (code) {
+    case "feature_paused":
+      return DEALS_PAUSED_MESSAGE;
     case "forbidden":
       return "You don't have permission to do that. Business owners need two-step verification.";
     case "merchant_suspended":

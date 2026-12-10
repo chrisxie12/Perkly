@@ -55,12 +55,18 @@ export async function startMerchantPayment(_prev: PayState, formData: FormData):
 const ADMIN_MESSAGES: Record<string, string> = {
   forbidden: "Only super admins change billing. Make sure you signed in with two-factor.",
   billing_fee_required: "Set a monthly fee before switching billing on.",
+  use_pause_or_resume: "Billing is switched on and off with Pause billing and Resume billing, not here.",
+  pause_open: "Billing is already paused. Extend cover and close the pause first.",
+  payments_pending: "A payment is still waiting for Paystack. Wait until it's confirmed, failed or abandoned, then pause.",
+  billing_already_off: "Billing is already off.",
+  billing_already_on: "Billing is already on.",
+  pause_closed: "This pause is already closed.",
+  pause_not_found: "That pause wasn't found. Reload the page.",
   billing_settings_invalid: "Check the numbers: fee up to GH₵100,000, free days 0–365, grace days 0–60.",
   payment_invalid: "Enter 1 to 12 months and an amount above zero.",
 };
 
 const billingSettingsSchema = z.object({
-  enabled: z.boolean(),
   feeGhs: z.coerce.number().min(0).max(100000),
   trialDays: z.coerce.number().int().min(0).max(365),
   graceDays: z.coerce.number().int().min(0).max(60),
@@ -68,7 +74,6 @@ const billingSettingsSchema = z.object({
 
 export async function saveBillingSettings(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = billingSettingsSchema.safeParse({
-    enabled: formData.get("enabled") === "on",
     feeGhs: formData.get("feeGhs"),
     trialDays: formData.get("trialDays"),
     graceDays: formData.get("graceDays"),
@@ -76,18 +81,18 @@ export async function saveBillingSettings(_prev: FormState, formData: FormData):
   if (!parsed.success) return { status: "error", message: ADMIN_MESSAGES.billing_settings_invalid };
   if (!hasSupabaseEnv()) return { status: "error", message: "This isn't available in this environment yet." };
   const supabase = await createClient();
+  // Fee, free days and grace days only: billing is switched on and off by pause and resume.
+  const { data: current } = await supabase.rpc("admin_get_billing_settings");
+  const enabled = Boolean((current as { enabled?: boolean } | null)?.enabled);
   const { error } = await supabase.rpc("admin_set_billing", {
-    p_enabled: parsed.data.enabled,
+    p_enabled: enabled,
     p_fee_ghs: parsed.data.feeGhs,
     p_trial_days: parsed.data.trialDays,
     p_grace_days: parsed.data.graceDays,
   });
   if (error) return { status: "error", message: ADMIN_MESSAGES[error.message] ?? "Couldn't save. Try again." };
   revalidatePath("/admin/settings");
-  return {
-    status: "success",
-    message: parsed.data.enabled ? "Saved. Billing is on." : "Saved. Billing is off: businesses use Perqly free.",
-  };
+  return { status: "success", message: "Saved." };
 }
 
 const manualPaymentSchema = z.object({
@@ -112,4 +117,41 @@ export async function recordManualPayment(_prev: FormState, formData: FormData):
   if (error) return { status: "error", message: ADMIN_MESSAGES[error.message] ?? "Couldn't record the payment. Try again." };
   revalidatePath(`/admin/merchants/${parsed.data.merchantId}`);
   return { status: "success", message: "Payment recorded. The business has been told." };
+}
+
+// Pause, extend, resume ------------------------------------------------------------
+// Each runs one database function that checks the caller (super admin with two-factor),
+// writes its records and audits itself. The app only reports what happened.
+
+async function runBillingStep(fn: "admin_pause_billing" | "admin_resume_billing" | "admin_extend_cover", args?: { p_pause_id: string }) {
+  if (!hasSupabaseEnv()) return { error: "This isn't available in this environment yet." };
+  const supabase = await createClient();
+  const { data, error } = args ? await supabase.rpc(fn, args) : await supabase.rpc(fn);
+  if (error) return { error: ADMIN_MESSAGES[error.message] ?? "That didn't work. Nothing was changed. Try again." };
+  revalidatePath("/admin/settings");
+  return { data };
+}
+
+/** Switch billing off and snapshot every business's cover (the start of the pause). */
+export async function pauseBilling(): Promise<FormState> {
+  const r = await runBillingStep("admin_pause_billing");
+  if ("error" in r) return { status: "error", message: r.error };
+  return { status: "success", message: "Billing is paused. Nothing is charged until cover is extended and billing resumes." };
+}
+
+/** Give eligible businesses back the cover they had at the pause, and close the pause. */
+export async function extendCover(_prev: FormState, formData: FormData): Promise<FormState> {
+  const pauseId = z.string().uuid().safeParse(formData.get("pauseId"));
+  if (!pauseId.success) return { status: "error", message: ADMIN_MESSAGES.pause_not_found };
+  const r = await runBillingStep("admin_extend_cover", { p_pause_id: pauseId.data });
+  if ("error" in r) return { status: "error", message: r.error };
+  const n = Number(r.data ?? 0);
+  return { status: "success", message: `Cover extended for ${n} ${n === 1 ? "business" : "businesses"}. The pause is closed.` };
+}
+
+/** Switch billing on again (or for the first time). Refused while a pause is open. */
+export async function resumeBilling(): Promise<FormState> {
+  const r = await runBillingStep("admin_resume_billing");
+  if ("error" in r) return { status: "error", message: r.error };
+  return { status: "success", message: "Billing is on." };
 }

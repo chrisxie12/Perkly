@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { notFound } from "next/navigation";
 import { z } from "zod";
 import { hasSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
@@ -44,3 +45,8 @@ export const getFeatureSwitches = cache(async (): Promise<FeatureSwitches> => {
   if (error || !data) return PILOT_DEFAULTS;
   return parseFeatureSwitches(data);
 });
+
+/** For pages that exist only for Deals: answers "not found" while Deals are paused. */
+export async function notFoundUnlessDeals() {
+  if (!(await getFeatureSwitches()).deals) notFound();
+}

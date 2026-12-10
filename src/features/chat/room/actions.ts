@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { deliverNotificationsSoon } from "@/lib/notifications/dispatch";
 import type { RoomKind } from "./model";
 import { isEmoji } from "./emoji";
+import { DEALS_PAUSED_MESSAGE } from "@/features/platform/paused";
 
 const uuid = z.string().uuid();
 const kind = z.enum(["shop", "friend"]);
@@ -16,6 +17,7 @@ const photoPath = z
 
 // Longer codes first: the lookup matches the first key the error contains.
 const ERRORS: Record<string, string> = {
+  feature_paused: DEALS_PAUSED_MESSAGE,
   chat_blocked_by_student: "This student has blocked your business, so you can't send messages.",
   chat_blocked_by_you: "You've blocked this business. Unblock it to send a message.",
   chat_blocked: "This business isn't taking messages from you.",

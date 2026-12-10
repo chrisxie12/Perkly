@@ -6,6 +6,7 @@ import { hasSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { deliverNotificationsSoon } from "@/lib/notifications/dispatch";
 import type { FormState } from "@/features/auth/types";
+import { DEALS_PAUSED_MESSAGE } from "@/features/platform/paused";
 
 const schema = z.object({
   merchantId: z.string().uuid(),
@@ -15,6 +16,7 @@ const schema = z.object({
 });
 
 const MESSAGES: Record<string, string> = {
+  feature_paused: DEALS_PAUSED_MESSAGE,
   visit_required: "You can rate a business after a discount there goes through.",
   rating_invalid: "Choose from 1 to 5 stars.",
   comment_too_long: "Keep your comment under 500 characters.",

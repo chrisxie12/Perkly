@@ -28,7 +28,10 @@ async function navContext(area: NavArea): Promise<NavContext | null> {
     const [membership, switches] = await Promise.all([getActiveMembership(), getFeatureSwitches()]);
     return { ctx, membership, bookings: switches.bookings };
   }
-  if (area === "admin") return { ctx, campus: (await getCampusEnabled()).posts };
+  if (area === "admin") {
+    const [campus, switches] = await Promise.all([getCampusEnabled(), getFeatureSwitches()]);
+    return { ctx, campus: campus.posts, deals: switches.deals };
+  }
   return { ctx };
 }
 

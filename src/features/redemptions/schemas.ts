@@ -1,4 +1,5 @@
 import { money } from "@/features/offers/schemas";
+import { DEALS_PAUSED_MESSAGE } from "@/features/platform/paused";
 
 export type SessionStatus = "open" | "awaiting_merchant" | "awaiting_student" | "completed" | "rejected" | "cancelled" | "expired";
 export const LIVE_STATUSES: SessionStatus[] = ["open", "awaiting_merchant", "awaiting_student"];
@@ -55,6 +56,8 @@ type LimitDetail = { limit?: number; period?: string; resets_at?: string | null 
 /** Student-facing messages from the spec (section 9). */
 export function redemptionErrorMessage(code: string | undefined, detail: LimitDetail & { merchant_name?: string } = {}): string {
   switch (code) {
+    case "feature_paused":
+      return DEALS_PAUSED_MESSAGE;
     case "not_verified":
       return "You need to be verified as a student before you can redeem discounts.";
     case "verification_expired":

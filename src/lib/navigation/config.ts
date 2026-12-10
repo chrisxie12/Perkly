@@ -69,6 +69,11 @@ export type NavContext = {
   /** Pilot switches: unset or false hides Friends (and friend chat) and Bookings. */
   friends?: boolean;
   bookings?: boolean;
+  /**
+   * Deals (with Pass, redemption and saved shops). Only an explicit false hides them: the app
+   * passes the database's answer, which already reads as false when it can't be loaded.
+   */
+  deals?: boolean;
 };
 
 export const AREA_TITLE: Record<NavArea, string> = {
@@ -194,16 +199,19 @@ export function routeAccess(path: string, n: NavContext): RouteDecision {
 
 // Menus -------------------------------------------------------------------------------
 function studentNav(n: NavContext): AreaNav {
+  const deals = n.deals !== false;
   const view = n.verification ?? null;
   const verified = view === "verified";
   const needsAction = view !== null && ["needs_profile", "apply", "resubmit", "rejected", "expired"].includes(view);
   // Bottom bar: places to go. "Me" (profile and settings) is the panel that slides in from
   // the left (swipe right on Home, or tap the Perqly logo); Scan is the button in Home's search bar.
+  // While Deals are paused, Home stays (until the social home replaces it) but the deal
+  // places are hidden: Explore, My Deals, Scan, Saved shops and Problem reports.
   const tabs = [
-    item("deals", "Home", "/student", "home", ["/student", "/student/offers*", "/student/merchants*"]),
-    item("map", "Explore", "/student/map", "compass", ["/student/map*"]),
+    item("deals", "Home", "/student", "home", deals ? ["/student", "/student/offers*", "/student/merchants*"] : ["/student"]),
+    ...(deals ? [item("map", "Explore", "/student/map", "compass", ["/student/map*"])] : []),
     item("resources", "Resources", "/student/resources", "book", ["/student/resources*"]),
-    item("savings", "My Deals", "/student/history", "heart", ["/student/history*"]),
+    ...(deals ? [item("savings", "My Deals", "/student/history", "heart", ["/student/history*"])] : []),
     // Only while Campus is switched on (it's off for the pilot).
     ...(n.campus ? [item("campus", "Campus", "/student/campus", "cap", ["/student/campus*"])] : []),
   ];
@@ -227,11 +235,10 @@ function studentNav(n: NavContext): AreaNav {
         label: "You",
         items: [
           me,
-          scan,
-          item("saved", "Saved shops", "/student/favourites", "heart", ["/student/favourites*"]),
+          ...(deals ? [scan, item("saved", "Saved shops", "/student/favourites", "heart", ["/student/favourites*"])] : []),
           ...(n.bookings ? [item("bookings", "Bookings", "/student/bookings", "calendar", ["/student/bookings*"])] : []),
           ...(n.friends ? [item("friends", "Friends", "/student/friends", "users", ["/student/friends*"])] : []),
-          item("problems", "Problem reports", "/student/problems", "inbox", ["/student/problems*"]),
+          ...(deals ? [item("problems", "Problem reports", "/student/problems", "inbox", ["/student/problems*"])] : []),
           item("messages", "Chats", "/student/messages", "chat", ["/student/messages*"]),
           item("details", "School details", "/student/profile", "building", ["/student/profile*"]),
           item("verify", "Verification", "/student/verify", "badge", ["/student/verify*"]),
@@ -363,14 +370,29 @@ function adminNav(n: NavContext): AreaNav {
   const reviews = item("reviews", "Student reviews", "/institution/reviews", "inbox", ["/institution/reviews*"]);
   const canReview = n.ctx.delegatedInstitutions.length > 0;
 
+  // While Deals are paused, their staff pages stay (for the merchant transition and records),
+  // grouped under one heading so they read as paused.
+  const dealsPaused = n.deals === false;
+  const dealsPages = [merchants, offers, ...(support ? [redemptions, disputes, ratingReports] : [])];
   const groups: NavGroup[] = [
     { label: null, items: [overview] },
-    { label: "Partners", items: [...(canReview ? [reviews] : []), institutions, merchants, offers, ...(admin ? [resources] : [])] },
+    {
+      label: "Partners",
+      items: [...(canReview ? [reviews] : []), institutions, ...(dealsPaused ? [] : [merchants, offers]), ...(admin ? [resources] : [])],
+    },
     { label: "People", items: [...(support ? [users] : []), ...(admin ? [staff] : [])] },
     {
       label: "Activity",
-      items: [...(support ? [redemptions, disputes, studentReports, chatReports, ratingReports, reports] : []), ...(admin ? [audit] : [])],
+      items: [
+        ...(support
+          ? dealsPaused
+            ? [studentReports, chatReports, reports]
+            : [redemptions, disputes, studentReports, chatReports, ratingReports, reports]
+          : []),
+        ...(admin ? [audit] : []),
+      ],
     },
+    { label: "Paused: Deals", items: dealsPaused ? dealsPages : [] },
     // Events can be set up before Campus launches, so this group shows for admins either way.
     { label: "Events", items: admin ? [events] : [] },
     {

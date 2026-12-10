@@ -6,10 +6,12 @@ import { SubmitButton } from "@/features/auth/components/submit-button";
 import { enterShortCode } from "@/features/redemptions/actions";
 import { redemptionErrorMessage } from "@/features/redemptions/schemas";
 import { ShortCodeInput } from "@/features/redemptions/components/short-code-input";
+import { notFoundUnlessDeals } from "@/features/platform/switches";
 
 export const metadata: Metadata = { title: "Type the shop code", robots: { index: false } };
 
 export default async function ShopCodePage({ searchParams }: PageProps<"/student/scan/code">) {
+  await notFoundUnlessDeals();
   const params = await searchParams;
   const error = typeof params.error === "string" ? params.error : undefined;
   const message =

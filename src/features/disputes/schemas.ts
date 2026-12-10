@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEALS_PAUSED_MESSAGE } from "@/features/platform/paused";
 
 // Problem reports about a redemption or a booking.
 
@@ -105,6 +106,7 @@ export const noteSchema = z.object({
 });
 
 const MESSAGES: Record<string, string> = {
+  feature_paused: DEALS_PAUSED_MESSAGE,
   dispute_already_open: "You already reported this. Add a note to the open report instead.",
   details_invalid: "Tell us a bit more (at least 10 characters).",
   reason_invalid: "Choose one of the reasons listed.",

@@ -14,6 +14,7 @@ import { getRedemptionSession } from "@/features/redemptions/queries";
 import { REJECT_REASONS, redemptionErrorMessage } from "@/features/redemptions/schemas";
 import { MerchantAvatar } from "@/features/students/app/bits";
 import { getMyPassPhotoPath, signPassPhoto } from "@/features/pass-photo/server";
+import { notFoundUnlessDeals } from "@/features/platform/switches";
 
 export const metadata: Metadata = { title: "Redeem", robots: { index: false } };
 
@@ -41,6 +42,7 @@ function CancelForm({ id, label, light }: { id: string; label: string; light?: b
 }
 
 export default async function RedeemPage({ params, searchParams }: PageProps<"/student/redeem/[id]">) {
+  await notFoundUnlessDeals();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const s = await getRedemptionSession(id);

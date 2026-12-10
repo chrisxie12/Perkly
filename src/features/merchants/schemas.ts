@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEALS_PAUSED_MESSAGE } from "@/features/platform/paused";
 
 const optional = (schema: z.ZodString) => schema.optional();
 
@@ -127,6 +128,8 @@ export const MERCHANT_STATUS_LABEL: Record<string, string> = {
 
 export function merchantErrorMessage(code: string | undefined): string {
   switch (code) {
+    case "feature_paused":
+      return DEALS_PAUSED_MESSAGE;
     case "forbidden":
       return "You don't have permission to do that. Business owners need two-step verification.";
     case "account_suspended":

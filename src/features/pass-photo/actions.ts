@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { hasSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
+import { DEALS_PAUSED_MESSAGE, isFeaturePaused } from "@/features/platform/paused";
 
 export async function savePassPhoto(path: string | null): Promise<{ ok: boolean; message?: string }> {
   if (!hasSupabaseEnv()) return { ok: false, message: "This isn't available in this environment yet." };
@@ -17,7 +18,12 @@ export async function savePassPhoto(path: string | null): Promise<{ ok: boolean;
   if (error)
     return {
       ok: false,
-      message: error.message === "forbidden" ? "Suspended accounts can't change their photo." : "That photo couldn't be saved. Try again.",
+      message:
+        error.message === "forbidden"
+          ? "Suspended accounts can't change their photo."
+          : isFeaturePaused(error.message)
+            ? DEALS_PAUSED_MESSAGE
+            : "That photo couldn't be saved. Try again.",
     };
   revalidatePath("/student", "layout");
   return { ok: true };
