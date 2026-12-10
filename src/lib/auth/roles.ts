@@ -112,22 +112,33 @@ export function areasFor(ctx: UserContext): Area[] {
   return areas;
 }
 
-export type AccessDecision = { kind: "allow" } | { kind: "mfa" } | { kind: "forbidden" } | { kind: "suspended" };
+export type PausedFeature = "deals" | "partner_review";
+
+export type AccessDecision =
+  { kind: "allow" } | { kind: "mfa" } | { kind: "forbidden" } | { kind: "suspended" } | { kind: "paused"; feature: PausedFeature };
+
+/** The switches that can pause a whole area. Leave unset where they aren't known (no area is paused). */
+export type AreaSwitches = { deals: boolean; partnerReview: boolean };
 
 /**
  * Whether the user may open an area. A convenience for routing only: the
  * database enforces the same rules with RLS and in every function.
  */
-export function decideAccess(area: Area, ctx: UserContext): AccessDecision {
+export function decideAccess(area: Area, ctx: UserContext, switches?: AreaSwitches): AccessDecision {
   if (ctx.isSuspended) return { kind: "suspended" };
   switch (area) {
     case "student":
       return { kind: "allow" };
     case "merchant":
+      // While Deals are paused the whole business area shows one notice; the database refuses
+      // every merchant action anyway (feature_paused).
+      if (switches && !switches.deals) return { kind: "paused", feature: "deals" };
       // Anyone signed in may register a business. Owners act with two-factor; the database refuses them otherwise.
       return ctx.merchantRoles.some((m) => m.role === "owner") && ctx.aal !== "aal2" ? { kind: "mfa" } : { kind: "allow" };
     case "institution": {
       if (ctx.institutionRoles.length === 0 && ctx.delegatedInstitutions.length === 0) return { kind: "forbidden" };
+      // While partner review is paused, school partners see a notice; Perqly staff keep reviewing.
+      if (switches && !switches.partnerReview && !ctx.platformRole) return { kind: "paused", feature: "partner_review" };
       // Everyone who reviews needs two-factor: institution reviewers and admins, and Perqly
       // staff. The database refuses the queue, documents and decisions without it.
       return ctx.aal === "aal2" ? { kind: "allow" } : { kind: "mfa" };

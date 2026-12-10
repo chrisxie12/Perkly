@@ -4,10 +4,12 @@ import { AreaShell, PageTitle } from "@/components/layout/area-shell";
 import { EmptyState } from "@/components/shared/states";
 import { DisputeCard } from "@/features/disputes/components/dispute-card";
 import { getMyDisputes } from "@/features/disputes/queries";
+import { notFoundUnlessDeals } from "@/features/platform/switches";
 
 export const metadata: Metadata = { title: "Problem reports", robots: { index: false } };
 
 export default async function StudentProblemsPage({ searchParams }: PageProps<"/student/problems">) {
+  await notFoundUnlessDeals();
   const sent = (await searchParams).sent === "1";
   const disputes = await getMyDisputes();
   return (

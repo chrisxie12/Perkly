@@ -32,6 +32,9 @@ returns void language sql as $$
 $$;
 grant execute on all functions in schema tests to anon, authenticated, service_role;
 select no_plan();
+-- Since the deactivation PR, bookings are enforced in the database by pilot.bookings_enabled
+-- (off by default on a fresh database); these tests run with it on, as production has it.
+update private.app_settings set value = '1'::jsonb where key = 'pilot.bookings_enabled';
 -- These tests create practice institutions as listed; the accreditation guard has its own tests (020).
 select set_config('perqly.seed_pilot', 'on', true);
 

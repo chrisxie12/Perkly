@@ -8,6 +8,7 @@ import { getMyHistory, getSavingsSummary } from "@/features/redemptions/queries"
 import { getMyStudentStatus } from "@/features/students/queries";
 import { MerchantAvatar } from "@/features/students/app/bits";
 import { ShareSavings } from "@/features/students/app/share-savings";
+import { notFoundUnlessDeals } from "@/features/platform/switches";
 
 export const metadata: Metadata = { title: "My deals", robots: { index: false } };
 
@@ -16,6 +17,7 @@ const monthName = (ym: string) =>
   new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`));
 
 export default async function SavingsPage() {
+  await notFoundUnlessDeals();
   const [summary, history, status] = await Promise.all([getSavingsSummary(), getMyHistory(), getMyStudentStatus()]);
   const max = Math.max(1, ...summary.by_month.map((m) => Number(m.saved)));
   const school = status.profile?.institution_short_name;

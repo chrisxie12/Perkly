@@ -33,7 +33,7 @@ begin
 end;
 $$;
 grant execute on all functions in schema tests to anon, authenticated, service_role;
-select plan(27);
+select plan(28);
 
 select id as beauty from public.merchant_categories where slug = 'beauty' \gset
 select tests.create_user('super@perqly.example', 'Perqly Super') as sup \gset
@@ -63,8 +63,11 @@ select throws_ok($$select public.get_merchant_billing((select id from public.mer
 
 -- Switching on ------------------------------------------------------------------
 select tests.as_user(:'sup', 'aal2');
-select throws_ok($$select public.admin_set_billing(true, 0, 30, 7)$$, 'P0001', 'billing_fee_required', 'billing needs a fee');
-select lives_ok($$select public.admin_set_billing(true, 50, 30, 7)$$, 'a super admin switches billing on at GH₵50');
+-- Since the deactivation PR, admin_set_billing only sets the fee, free month and grace days;
+-- billing is switched on through admin_resume_billing (and off only through admin_pause_billing).
+select throws_ok($$select public.admin_resume_billing()$$, 'P0001', 'billing_fee_required', 'billing needs a fee');
+select lives_ok($$select public.admin_set_billing(false, 50, 30, 7)$$, 'a super admin sets the fee at GH₵50 while billing is off');
+select lives_ok($$select public.admin_resume_billing()$$, 'then switches billing on');
 select is((public.admin_get_billing_settings() ->> 'monthly_fee_pesewas')::int, 5000, 'the fee is stored in pesewas');
 select tests.as_user(:'owner', 'aal2');
 select is((public.get_merchant_billing(:'shop') ->> 'state'), 'trial', 'a business approved during the pilot gets its free month from today');

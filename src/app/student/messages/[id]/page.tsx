@@ -16,13 +16,14 @@ import { money } from "@/features/offers/schemas";
 import { formatRunTimes, isEveryDay } from "@/features/offers/run-times";
 import { initials } from "@/features/students/app/format";
 import { draftFrom } from "@/features/share/model";
+import { getFeatureSwitches } from "@/features/platform/switches";
 
 export const metadata: Metadata = { title: "Chat", robots: { index: false } };
 
 export default async function StudentChatPage({ params, searchParams }: PageProps<"/student/messages/[id]">) {
   const { id } = await params;
   const draft = draftFrom((await searchParams).draft);
-  const [chat, ctx] = await Promise.all([getConversation(id), getUserContext()]);
+  const [chat, ctx, switches] = await Promise.all([getConversation(id), getUserContext(), getFeatureSwitches()]);
   if (!chat || chat.side !== "student" || !ctx) notFound();
   const me = { kind: "shop", side: "student", userId: ctx.userId } as const;
   const [room, covers, pref] = await Promise.all([loadRoom("shop", id, me), getCoverPhotos([chat.merchant_id]), getChatPref("shop", id)]);
@@ -31,6 +32,8 @@ export default async function StudentChatPage({ params, searchParams }: PageProp
   const deals = room.messages.length === 0 ? (await listDeals({ merchantId: chat.merchant_id })).slice(0, 2) : [];
   const shopHref = `/student/merchants/${chat.merchant_slug}`;
   const youBlocked = Boolean(chat.blocked_by_student);
+  // While Deals are paused the conversation stays readable, but nothing new can be sent.
+  const paused = !switches.deals;
 
   const intro = (
     <div className="mx-auto max-w-sm rounded-3xl bg-white p-4 text-center shadow-sm ring-1 ring-ink-200/70">
@@ -123,8 +126,14 @@ export default async function StudentChatPage({ params, searchParams }: PageProp
           initialMessages={room.messages}
           initialReactions={room.reactions}
           initialOtherReadAt={chat.other_read_at ?? null}
-          blocked={chat.blocked || youBlocked}
-          blockedText={youBlocked ? "Unblock this business to send a message." : "This business isn't taking messages from you."}
+          blocked={paused || chat.blocked || youBlocked}
+          blockedText={
+            paused
+              ? "Deals are paused, so this chat is read-only for now. Your messages are kept."
+              : youBlocked
+                ? "Unblock this business to send a message."
+                : "This business isn't taking messages from you."
+          }
           emptyText={`Ask ${chat.merchant_name} about a deal, opening times or anything else.`}
           emptyCard={intro}
           initialDraft={draft}

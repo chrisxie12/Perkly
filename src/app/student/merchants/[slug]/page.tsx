@@ -33,7 +33,7 @@ import { ShopGallery } from "@/features/students/app/shop-gallery";
 import { DAYS, openLabel } from "@/features/merchants/hours";
 import { SOCIALS, directionsUrl, shopPhotoUrl, telUrl, whatsappUrl } from "@/features/merchants/shop";
 import { getBookableServices } from "@/features/bookings/queries";
-import { getFeatureSwitches } from "@/features/platform/switches";
+import { getFeatureSwitches, notFoundUnlessDeals } from "@/features/platform/switches";
 
 export const metadata: Metadata = { title: "Shop", robots: { index: false } };
 
@@ -76,6 +76,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 export default async function ShopPage({ params, searchParams }: PageProps<"/student/merchants/[slug]">) {
+  await notFoundUnlessDeals();
   const { slug } = await params;
   const chatIssue = (await searchParams).chat;
   if (!/^[a-z0-9-]{3,80}$/.test(slug)) notFound();

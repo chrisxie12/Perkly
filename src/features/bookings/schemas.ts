@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BOOKINGS_PAUSED_MESSAGE } from "@/features/platform/paused";
 
 // Bookings (product spec §6). Times are Ghana time, which is UTC all year.
 
@@ -122,6 +123,7 @@ export const requestFormSchema = z.object({
 });
 
 const MESSAGES: Record<string, string> = {
+  feature_paused: BOOKINGS_PAUSED_MESSAGE,
   not_verified: "Verify your student status to book.",
   verification_expired: "Your verification has expired. Renew it to book.",
   account_suspended: "Your account is suspended.",

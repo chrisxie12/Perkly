@@ -5,10 +5,12 @@ import { AreaShell } from "@/components/layout/area-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { getCoverPhotos, listFavourites } from "@/features/offers/queries";
 import { MerchantAvatar } from "@/features/students/app/bits";
+import { notFoundUnlessDeals } from "@/features/platform/switches";
 
 export const metadata: Metadata = { title: "Saved shops", robots: { index: false } };
 
 export default async function SavedPage() {
+  await notFoundUnlessDeals();
   const favourites = await listFavourites();
   const covers = await getCoverPhotos(favourites.map((f) => f.merchant_id));
   return (

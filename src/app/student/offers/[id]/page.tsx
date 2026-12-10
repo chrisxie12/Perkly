@@ -23,7 +23,7 @@ import { getCoverPhotos, getOffer, listDeals, savingShare } from "@/features/off
 import { CategoryIcon } from "@/features/offers/components/marketplace";
 import { savingLabel } from "@/features/students/app/deal-card";
 import { ShareButton } from "@/features/students/app/share-button";
-import { getFeatureSwitches } from "@/features/platform/switches";
+import { getFeatureSwitches, notFoundUnlessDeals } from "@/features/platform/switches";
 import { discountLabel, limitLabel, money } from "@/features/offers/schemas";
 import { getMyStudentStatus } from "@/features/students/queries";
 import { verificationView } from "@/features/students/status";
@@ -36,6 +36,7 @@ import { FriendsOnDeal } from "@/features/friends/components/friends-on-deal";
 export const metadata: Metadata = { title: "Deal", robots: { index: false } };
 
 export default async function DealPage({ params }: PageProps<"/student/offers/[id]">) {
+  await notFoundUnlessDeals();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [offer, status, switches] = await Promise.all([getOffer(id), getMyStudentStatus(), getFeatureSwitches()]);

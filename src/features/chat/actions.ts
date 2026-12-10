@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { hasSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
+import { isFeaturePaused } from "@/features/platform/paused";
 
 const id = z.string().uuid();
 
@@ -16,7 +17,7 @@ export async function startConversation(formData: FormData) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("start_conversation", { p_merchant_id: merchantId.data });
   if (error || !data) {
-    const reason = error?.message?.includes("not_a_student") ? "profile" : "unavailable";
+    const reason = error?.message?.includes("not_a_student") ? "profile" : isFeaturePaused(error?.message) ? "paused" : "unavailable";
     redirect(`${back}${back.includes("?") ? "&" : "?"}chat=${reason}`);
   }
   redirect(`/student/messages/${data}`);

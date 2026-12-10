@@ -145,7 +145,9 @@ update public.student_verifications set documents_deleted_at = null where id = :
 
 -- 5. Staff separation: suspended staff lose all staff access -----------------------
 select tests.as_user(:'support', 'aal2');
-select is((select count(*)::int from public.student_verifications), 2, 'support (with two-factor) can look up applications for account support');
+-- Since the deactivation PR (decided 10 Dec 2026) support staff no longer read application rows,
+-- which carry the raw ID number; they use the masked support_application_summary instead.
+select is((select count(*)::int from public.student_verifications), 0, 'support (with two-factor) no longer reads application rows');
 select is_empty(format('select name from storage.objects where name like %L', :'ama' || '/%'), 'but cannot open verification documents');
 select throws_ok(format('select public.decide_verification(%L, %L)', :'ama_app', 'approve'), 'P0001', 'forbidden',
   'and cannot decide applications for an institution that has not delegated review');

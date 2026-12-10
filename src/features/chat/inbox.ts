@@ -7,10 +7,14 @@ import { getMyChatPrefs } from "./room/server";
 
 export type { InboxItem };
 
-/** Friend chats and business chats in one list, newest first. Friend chats only for verified students. */
-export async function loadInbox(includeFriends: boolean): Promise<InboxItem[]> {
+/**
+ * Friend chats and business chats in one list, newest first. Friend chats only for verified
+ * students; business chats are left out while Deals are paused (each stays readable at its own
+ * address, and nothing is deleted).
+ */
+export async function loadInbox(includeFriends: boolean, includeBusiness = true): Promise<InboxItem[]> {
   const [shops, friends, prefs] = await Promise.all([
-    listMyConversations(),
+    includeBusiness ? listMyConversations() : Promise.resolve([]),
     includeFriends ? listFriendChats() : Promise.resolve([]),
     getMyChatPrefs(),
   ]);

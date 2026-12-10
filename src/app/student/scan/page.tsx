@@ -11,6 +11,7 @@ import { getMyLiveSession } from "@/features/redemptions/queries";
 import { redemptionErrorMessage } from "@/features/redemptions/schemas";
 import { getMyStudentStatus } from "@/features/students/queries";
 import { verificationView } from "@/features/students/status";
+import { notFoundUnlessDeals } from "@/features/platform/switches";
 
 export const metadata: Metadata = { title: "Scan", robots: { index: false } };
 // The camera screen is black, so the phone's bars go black with it.
@@ -21,6 +22,7 @@ const LEGACY_PRODUCTION_ORIGIN = "https://perqly-eta.vercel.app";
 const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 
 export default async function ScanPage({ searchParams }: PageProps<"/student/scan">) {
+  await notFoundUnlessDeals();
   const params = await searchParams;
   const [status, live] = await Promise.all([getMyStudentStatus(), getMyLiveSession()]);
   const view = verificationView(status);

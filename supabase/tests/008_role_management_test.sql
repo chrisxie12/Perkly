@@ -57,8 +57,10 @@ select is((select string_agg(short_name || ':' || via, ',') from public.my_revie
 select tests.as_user(:'prev', 'aal1');
 select is((select count(*)::int from public.my_reviewable_institutions()), 0, 'a Perqly reviewer without two-factor reviews nothing');
 select tests.as_user(:'psupport', 'aal2');
-select is((select string_agg(short_name, ',') from public.my_reviewable_institutions()), 'DU',
-  'support staff, who can read every application, can still only review delegated institutions');
+-- Since the deactivation PR (decided 10 Dec 2026) the delegated branch admits only the reviewer,
+-- admin and super_admin roles, so support staff review no institution.
+select is((select count(*)::int from public.my_reviewable_institutions()), 0,
+  'support staff review no institution, delegated or not');
 select tests.as_user(:'student');
 select is((select count(*)::int from public.my_reviewable_institutions()), 0, 'a student reviews nothing');
 

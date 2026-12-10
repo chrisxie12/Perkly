@@ -11,7 +11,7 @@ import { getMyStudentStatus } from "@/features/students/queries";
 import { verificationView } from "@/features/students/status";
 import { RequestForm } from "@/features/bookings/components/request-form";
 import { getBookableServices, getSlots } from "@/features/bookings/queries";
-import { getFeatureSwitches } from "@/features/platform/switches";
+import { getFeatureSwitches, notFoundUnlessDeals } from "@/features/platform/switches";
 import { dayLabel, nextDays } from "@/features/bookings/schemas";
 
 export const metadata: Metadata = { title: "Book", robots: { index: false } };
@@ -36,6 +36,7 @@ function Choice({ href, selected, children }: { href: string; selected: boolean;
 }
 
 export default async function BookPage({ params, searchParams }: PageProps<"/student/merchants/[slug]/book">) {
+  await notFoundUnlessDeals();
   const { slug } = await params;
   const sp = await searchParams;
   if (!/^[a-z0-9-]{3,80}$/.test(slug)) notFound();

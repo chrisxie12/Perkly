@@ -17,7 +17,7 @@ export default async function StudentMessagesPage({ searchParams }: PageProps<"/
   const [status, switches] = await Promise.all([getMyStudentStatus(), getFeatureSwitches()]);
   // Friend chats only when Friends is switched on (off for the pilot).
   const verified = verificationView(status) === "verified" && switches.friends;
-  const [items, requests] = await Promise.all([loadInbox(verified), verified ? countFriendRequests() : Promise.resolve(0)]);
+  const [items, requests] = await Promise.all([loadInbox(verified, switches.deals), verified ? countFriendRequests() : Promise.resolve(0)]);
 
   return (
     <AreaShell area="student">
@@ -54,9 +54,13 @@ export default async function StudentMessagesPage({ searchParams }: PageProps<"/
             </span>
             <h2 className="font-display text-xl font-bold">No chats yet</h2>
             <p className="mt-1 max-w-[34ch] text-[0.9375rem] text-ink-600">
-              {verified
-                ? "Message a friend from your school, or ask a business about a deal from its shop page."
-                : "Ask a business about a deal: open its shop page and tap Chat."}
+              {!switches.deals
+                ? verified
+                  ? "Message a friend from your school."
+                  : "Your chats will appear here."
+                : verified
+                  ? "Message a friend from your school, or ask a business about a deal from its shop page."
+                  : "Ask a business about a deal: open its shop page and tap Chat."}
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {verified && (
@@ -64,9 +68,11 @@ export default async function StudentMessagesPage({ searchParams }: PageProps<"/
                   Find friends
                 </Link>
               )}
-              <Link href="/student" className={buttonVariants({ size: "sm", variant: verified ? "secondary" : "primary" })}>
-                Browse deals
-              </Link>
+              {switches.deals && (
+                <Link href="/student" className={buttonVariants({ size: "sm", variant: verified ? "secondary" : "primary" })}>
+                  Browse deals
+                </Link>
+              )}
             </div>
           </div>
         ) : (

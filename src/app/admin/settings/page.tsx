@@ -11,13 +11,21 @@ import { getPlatformSettings } from "@/features/admin/insights";
 import { formatDate } from "@/features/students/components/status-card";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { BillingSettingsForm } from "@/features/billing/components/admin-billing-forms";
+import { extendCover, pauseBilling, resumeBilling } from "@/features/billing/actions";
 import { formatGhs } from "@/features/billing/queries";
 import { createClient } from "@/lib/supabase/server";
 
 async function getBillingSettings() {
   const supabase = await createClient();
   const { data } = await supabase.rpc("admin_get_billing_settings");
-  return (data ?? null) as { enabled: boolean; monthly_fee_pesewas: number; trial_days: number; grace_days: number } | null;
+  return (data ?? null) as {
+    enabled: boolean;
+    monthly_fee_pesewas: number;
+    trial_days: number;
+    grace_days: number;
+    open_pause_id?: string | null;
+    open_pause_started_at?: string | null;
+  } | null;
 }
 
 export const metadata: Metadata = { title: "Platform settings", robots: { index: false, follow: false } };
@@ -67,6 +75,21 @@ export default async function SettingsPage() {
       onText: "Students can book times at businesses that set booking hours.",
       offText: "Hidden from students and businesses. Nothing is deleted.",
     },
+    {
+      key: "pilot.deals_enabled",
+      name: "Deals",
+      on: switches.deals,
+      onText: "Students see deals, the Pass and Scan; businesses use their area and chat with students.",
+      offText:
+        "Paused: no deals, Pass or Scan for students, the business area shows a paused notice, and business chats are read-only. Nothing is deleted.",
+    },
+    {
+      key: "pilot.partner_review_enabled",
+      name: "Partner review",
+      on: switches.partnerReview,
+      onText: "School partners (SRC and institution reviewers) review their students' verification.",
+      offText: "Paused: only Perqly staff review verification. School partners see a paused notice. Nothing is deleted.",
+    },
   ];
   const superAdmin = ctx.platformRole === "super_admin";
   return (
@@ -88,7 +111,9 @@ export default async function SettingsPage() {
       </p>
       <Card className="mb-6">
         <CardTitle>Pilot features</CardTitle>
-        <CardDescription>Off keeps the GCTU pilot to deals and redemption. Campus has its own switch on the Campus page.</CardDescription>
+        <CardDescription>
+          Each switch changes for everyone straight away, is logged, and deletes nothing. Campus has its own switch on the Campus page.
+        </CardDescription>
         <div className="mt-4 space-y-3">
           {pilot.map((p) => (
             <div key={p.key} className="flex flex-wrap items-start justify-between gap-3 rounded-xl bg-ink-50 p-4">
@@ -115,14 +140,42 @@ export default async function SettingsPage() {
         <Card className="mb-6">
           <CardTitle>Business billing</CardTitle>
           <CardDescription>
-            {billing.enabled
-              ? `On: ${formatGhs(billing.monthly_fee_pesewas)} a month, first ${billing.trial_days} days free, deals pause ${billing.grace_days} days after a missed payment.`
-              : "Off: businesses use Perqly free (the pilot, D9)."}
+            {billing.open_pause_id
+              ? `Paused since ${formatDate(billing.open_pause_started_at ?? null)}: nothing is charged. Extend cover to close the pause, then resume billing.`
+              : billing.enabled
+                ? `On: ${formatGhs(billing.monthly_fee_pesewas)} a month, first ${billing.trial_days} days free, deals pause ${billing.grace_days} days after a missed payment.`
+                : "Off: businesses use Perqly free."}
           </CardDescription>
           {superAdmin && (
-            <div className="mt-5">
+            <div className="mt-5 space-y-5">
+              <div className="flex flex-wrap gap-3">
+                {billing.enabled && !billing.open_pause_id && (
+                  <ActionForm
+                    action={pauseBilling}
+                    fields={{}}
+                    label="Pause billing"
+                    confirm="Pause billing for every business? Nothing is charged until you extend cover and resume. Each business's cover is recorded now."
+                  />
+                )}
+                {billing.open_pause_id && (
+                  <ActionForm
+                    action={extendCover}
+                    fields={{ pauseId: billing.open_pause_id }}
+                    label="Extend cover and close pause"
+                    confirm="Give every business approved at the pause back the cover it had then, plus any month paid during the pause? This closes the pause and can't be undone."
+                  />
+                )}
+                {!billing.enabled && !billing.open_pause_id && billing.monthly_fee_pesewas > 0 && (
+                  <ActionForm
+                    action={resumeBilling}
+                    fields={{}}
+                    label="Resume billing"
+                    variant="primary"
+                    confirm="Switch billing on? Approved businesses without a free month get one from today; others continue from their cover."
+                  />
+                )}
+              </div>
               <BillingSettingsForm
-                enabled={billing.enabled}
                 feeGhs={billing.monthly_fee_pesewas / 100}
                 trialDays={billing.trial_days}
                 graceDays={billing.grace_days}

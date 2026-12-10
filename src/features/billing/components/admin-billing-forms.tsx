@@ -7,29 +7,11 @@ import { SubmitButton } from "@/features/auth/components/submit-button";
 import { idleState } from "@/features/auth/types";
 import { recordManualPayment, saveBillingSettings } from "../actions";
 
-export function BillingSettingsForm({
-  enabled,
-  feeGhs,
-  trialDays,
-  graceDays,
-}: {
-  enabled: boolean;
-  feeGhs: number;
-  trialDays: number;
-  graceDays: number;
-}) {
+/** Fee, free days and grace days. Billing itself is switched on and off by Pause billing and Resume billing. */
+export function BillingSettingsForm({ feeGhs, trialDays, graceDays }: { feeGhs: number; trialDays: number; graceDays: number }) {
   const [state, action] = useActionState(saveBillingSettings, idleState);
   return (
     <form action={action} className="space-y-4">
-      <label className="flex items-start gap-3">
-        <input type="checkbox" name="enabled" defaultChecked={enabled} className="mt-1 size-5 accent-blue-600" />
-        <span>
-          <span className="block font-semibold text-ink-900">Charge businesses</span>
-          <span className="text-sm text-ink-600">
-            Off: everyone uses Perqly free (the pilot). On: each approved business gets its free month from today, then pays monthly.
-          </span>
-        </span>
-      </label>
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <Label htmlFor="feeGhs">Monthly fee (GH₵)</Label>
@@ -44,7 +26,7 @@ export function BillingSettingsForm({
           <Input id="graceDays" name="graceDays" type="number" inputMode="numeric" min={0} max={60} defaultValue={graceDays} />
         </div>
       </div>
-      <FieldHint>Changes apply straight away and are logged. Switching off puts every paused deal back.</FieldHint>
+      <FieldHint>Changes apply straight away and are logged.</FieldHint>
       <FormMessage state={state} />
       <SubmitButton variant="secondary">Save billing</SubmitButton>
     </form>

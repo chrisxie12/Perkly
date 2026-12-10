@@ -8,10 +8,12 @@ import { listDeals, savingShare, type Deal } from "@/features/offers/queries";
 import { openLabel } from "@/features/merchants/hours";
 import { DealMap, type MapCampus, type MapPoint } from "@/features/students/app/deal-map";
 import { distanceLabel, savingLabel } from "@/features/students/app/deal-card";
+import { notFoundUnlessDeals } from "@/features/platform/switches";
 
 export const metadata: Metadata = { title: "Map", robots: { index: false } };
 
 export default async function DealsMapPage() {
+  await notFoundUnlessDeals();
   const deals = hasSupabaseEnv() ? await listDeals() : [];
   const supabase = hasSupabaseEnv() ? await createClient() : null;
   const branchIds = [...new Set(deals.map((d) => d.branch_id).filter((b): b is string => Boolean(b)))];
