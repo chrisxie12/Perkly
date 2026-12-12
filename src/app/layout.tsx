@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   applicationName: siteConfig.name,
   title: {
-    default: `${siteConfig.name}: student discounts near campus`,
+    default: `${siteConfig.name}: your campus, in your pocket`,
     template: `%s · ${siteConfig.name}`,
   },
   description: siteConfig.description,
@@ -45,13 +45,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: siteConfig.name,
-    title: `${siteConfig.name}: student discounts near campus`,
+    title: `${siteConfig.name}: your campus, in your pocket`,
     description: siteConfig.description,
     locale: "en_GH",
   },
   twitter: {
     card: "summary_large_image",
-    title: `${siteConfig.name}: student discounts near campus`,
+    title: `${siteConfig.name}: your campus, in your pocket`,
     description: siteConfig.description,
   },
 };
