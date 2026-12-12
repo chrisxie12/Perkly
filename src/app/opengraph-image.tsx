@@ -1,14 +1,14 @@
 import { shareImage, shareImageSize } from "@/lib/og/share-image";
 
-export const alt = "Perqly: student prices at the shops around campus.";
+export const alt = "Perqly: the social app for students in Ghana, coming in 2027.";
 export const size = shareImageSize;
 export const contentType = "image/png";
 
 export default function OpengraphImage() {
   return shareImage({
-    headline: ["Show your pass.", "Pay the student price."],
-    sub: "Discounts at food spots, print shops and barbers near campus. Verified students only, free on any phone.",
-    tag: "Live at GCTU, Accra",
-    card: { label: "Example deal", saving: 10, small: "off your first cut" },
+    headline: ["Your campus,", "in your pocket."],
+    sub: "Posts, chats and campus events with people from your school. For university students and SHS graduates in Ghana.",
+    tag: "Coming in 2027 · starting at GCTU",
+    card: { label: "Who it's for", big: "18+", small: "students and SHS graduates" },
   });
 }
