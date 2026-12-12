@@ -10,7 +10,8 @@ import { SubmitButton } from "./submit-button";
 import { GoogleButton, OrDivider } from "./google-button";
 import Link from "next/link";
 
-export function SignInForm() {
+/** `withGoogle={false}`: only the email-code form, for pages that show their own sign-in buttons. */
+export function SignInForm({ withGoogle = true }: { withGoogle?: boolean } = {}) {
   const params = useSearchParams();
   const next = params.get("next") ?? "";
   const linkExpired = params.get("link") === "expired";
@@ -18,30 +19,34 @@ export function SignInForm() {
   const [state, action] = useActionState(requestSignInCode, idleState);
   return (
     <div className="space-y-6">
-      <GoogleButton next={next || null} />
-      {google && (
-        <FormMessage
-          state={{
-            status: "error",
-            message:
-              google === "cancelled"
-                ? "Google sign-in was cancelled. Try again, or use your email."
-                : "Google sign-in didn't finish. Try again in the same browser, or use your email.",
-          }}
-        />
+      {withGoogle && (
+        <>
+          <GoogleButton next={next || null} />
+          {google && (
+            <FormMessage
+              state={{
+                status: "error",
+                message:
+                  google === "cancelled"
+                    ? "Google sign-in was cancelled. Try again, or use your email."
+                    : "Google sign-in didn't finish. Try again in the same browser, or use your email.",
+              }}
+            />
+          )}
+          <p className="text-sm text-ink-600">
+            New to Perqly? Continuing with Google creates your account, and means you agree to the{" "}
+            <Link href="/terms" className="font-semibold text-blue-600 underline underline-offset-2">
+              terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="font-semibold text-blue-600 underline underline-offset-2">
+              privacy notice
+            </Link>
+            .
+          </p>
+          <OrDivider />
+        </>
       )}
-      <p className="text-sm text-ink-600">
-        New to Perqly? Continuing with Google creates your account, and means you agree to the{" "}
-        <Link href="/terms" className="font-semibold text-blue-600 underline underline-offset-2">
-          terms
-        </Link>{" "}
-        and{" "}
-        <Link href="/privacy" className="font-semibold text-blue-600 underline underline-offset-2">
-          privacy notice
-        </Link>
-        .
-      </p>
-      <OrDivider />
       <form action={action} noValidate className="space-y-5">
         <input type="hidden" name="next" value={next} />
         <div>
