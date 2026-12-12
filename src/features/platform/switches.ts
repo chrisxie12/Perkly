@@ -13,13 +13,22 @@ export type FeatureSwitches = {
   deals: boolean;
   /** Partner (SRC and institution) review. Perqly staff review either way. */
   partnerReview: boolean;
+  /** The new social app's onboarding at /setup (part 1: profile, badges, rules, privacy, people). */
+  socialOnboarding: boolean;
 };
 
 /**
  * Everything off when unknown. A failed or malformed read hides Deals and partner review too:
  * the database refuses those actions while they are paused, so the app must not offer them.
  */
-export const PILOT_DEFAULTS: FeatureSwitches = { friends: false, bookings: false, campus: false, deals: false, partnerReview: false };
+export const PILOT_DEFAULTS: FeatureSwitches = {
+  friends: false,
+  bookings: false,
+  campus: false,
+  deals: false,
+  partnerReview: false,
+  socialOnboarding: false,
+};
 
 const switchesSchema = z.object({
   friends: z.boolean(),
@@ -27,14 +36,15 @@ const switchesSchema = z.object({
   campus: z.boolean(),
   deals: z.boolean(),
   partner_review: z.boolean(),
+  social_onboarding: z.boolean().optional(),
 });
 
 /** Turns the database's answer into switches; anything unexpected reads as all off. */
 export function parseFeatureSwitches(data: unknown): FeatureSwitches {
   const parsed = switchesSchema.safeParse(data);
   if (!parsed.success) return PILOT_DEFAULTS;
-  const { partner_review, ...rest } = parsed.data;
-  return { ...rest, partnerReview: partner_review };
+  const { partner_review, social_onboarding, ...rest } = parsed.data;
+  return { ...rest, partnerReview: partner_review, socialOnboarding: social_onboarding ?? false };
 }
 
 /** Which optional features are switched on (super admins change these in Platform settings). */

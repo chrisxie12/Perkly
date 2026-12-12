@@ -11,13 +11,20 @@ const NAMES = {
   "pilot.bookings_enabled": "Bookings",
   "pilot.deals_enabled": "Deals",
   "pilot.partner_review_enabled": "Partner review",
+  "social.onboarding_enabled": "Social onboarding",
 } as const;
 
 /** Switch Friends, Bookings, Deals or partner review on or off. Super admins only; the database checks and logs it. */
 export async function setFeatureSwitch(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = z
     .object({
-      key: z.enum(["pilot.friends_enabled", "pilot.bookings_enabled", "pilot.deals_enabled", "pilot.partner_review_enabled"]),
+      key: z.enum([
+        "pilot.friends_enabled",
+        "pilot.bookings_enabled",
+        "pilot.deals_enabled",
+        "pilot.partner_review_enabled",
+        "social.onboarding_enabled",
+      ]),
       on: z.enum(["1", "0"]),
     })
     .safeParse({ key: formData.get("key"), on: formData.get("on") });

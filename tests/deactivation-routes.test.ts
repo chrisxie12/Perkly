@@ -70,7 +70,12 @@ describe("reading the switches", () => {
       campus: false,
       deals: true,
       partnerReview: false,
+      socialOnboarding: false,
     });
+    expect(
+      parseFeatureSwitches({ friends: false, bookings: false, campus: false, deals: false, partner_review: false, social_onboarding: true })
+        .socialOnboarding,
+    ).toBe(true);
   });
   it("reads anything unexpected as everything off, Deals and partner review included", () => {
     expect(parseFeatureSwitches(null)).toEqual(PILOT_DEFAULTS);

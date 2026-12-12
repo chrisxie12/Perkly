@@ -90,6 +90,14 @@ export default async function SettingsPage() {
       onText: "School partners (SRC and institution reviewers) review their students' verification.",
       offText: "Paused: only Perqly staff review verification. School partners see a paused notice. Nothing is deleted.",
     },
+    {
+      key: "social.onboarding_enabled",
+      name: "Social onboarding",
+      on: switches.socialOnboarding,
+      onText:
+        "New and existing students go through the new setup at /setup (birthday, profile, badges, house rules, privacy, people) before the app.",
+      offText: "Off: /setup is hidden and nobody is sent there. Saved setup answers are kept.",
+    },
   ];
   const superAdmin = ctx.platformRole === "super_admin";
   return (
