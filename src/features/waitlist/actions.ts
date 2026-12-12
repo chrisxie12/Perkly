@@ -26,5 +26,5 @@ export async function joinWaitlist(_prev: FormState, formData: FormData): Promis
     if (error.message.includes("rate_limited")) return { status: "error", message: "Too many tries. Try again tomorrow." };
     return { status: "error", message: "That didn't go through. Check your connection and try again." };
   }
-  return { status: "success", message: "You're on the list. We'll email you once, when Perqly opens at your campus." };
+  return { status: "success", message: "You're on the list. We'll email you when Perqly opens." };
 }

@@ -1,6 +1,7 @@
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { MobileCtaBar } from "@/components/layout/mobile-cta-bar";
+import { caveat, fraunces } from "@/lib/fonts/welcome";
 
 export default function MarketingLayout({ children }: LayoutProps<"/">) {
   return (
@@ -18,7 +19,7 @@ export default function MarketingLayout({ children }: LayoutProps<"/">) {
         }}
       />
       {/* The marketing pages keep their light design in dark mode (see globals.css). */}
-      <div className="theme-fixed relative isolate min-h-dvh bg-paper text-ink-900">
+      <div className={`theme-fixed relative isolate min-h-dvh bg-paper text-ink-900 ${fraunces.variable} ${caveat.variable}`}>
         <div aria-hidden className="ambient-wash" />
         <SiteHeader />
         <main id="main">{children}</main>

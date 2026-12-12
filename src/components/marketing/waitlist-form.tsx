@@ -10,7 +10,17 @@ import { cn } from "@/lib/utils";
  * The email form for students whose campus Perqly doesn't cover yet. A secondary action:
  * it always comes after "Open Perqly" or "Install".
  */
-export function WaitlistForm({ source, inverse = false }: { source: "hero" | "final"; inverse?: boolean }) {
+export function WaitlistForm({
+  source,
+  inverse = false,
+  label = "Not at GCTU yet? Get an email when your campus opens",
+  note = "One email when Perqly opens at your campus. Nothing else.",
+}: {
+  source: "hero" | "final";
+  inverse?: boolean;
+  label?: string;
+  note?: string;
+}) {
   const [state, action, pending] = useActionState(joinWaitlist, idleState);
   const id = `waitlist-${source}`;
   const error = state.fieldErrors?.email ?? (state.status === "error" ? state.message : undefined);
@@ -33,7 +43,7 @@ export function WaitlistForm({ source, inverse = false }: { source: "hero" | "fi
         </label>
       </div>
       <label htmlFor={id} className={cn("mb-2 block text-[0.9375rem] font-medium", inverse ? "text-white" : "text-ink-800")}>
-        Not at GCTU yet? Get an email when your campus opens
+        {label}
       </label>
       <div className="flex flex-col gap-2 min-[420px]:flex-row">
         <input
@@ -67,9 +77,7 @@ export function WaitlistForm({ source, inverse = false }: { source: "hero" | "fi
           {error}
         </p>
       ) : (
-        <p className={cn("mt-2 text-sm", inverse ? "text-white/85" : "text-ink-600")}>
-          One email when Perqly opens at your campus. Nothing else.
-        </p>
+        <p className={cn("mt-2 text-sm", inverse ? "text-white/85" : "text-ink-600")}>{note}</p>
       )}
     </form>
   );
