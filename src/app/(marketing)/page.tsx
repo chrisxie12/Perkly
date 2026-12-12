@@ -1,38 +1,36 @@
-import { Hero } from "@/components/marketing/hero";
-import { HowItWorks } from "@/components/marketing/how-it-works";
-import { InstallStrip } from "@/components/marketing/install-strip";
-import { CategoryMarquee } from "@/components/marketing/category-marquee";
-import { ExampleOffers } from "@/components/marketing/example-offers";
-import { StudentBenefits } from "@/components/marketing/student-benefits";
-import { Verification } from "@/components/marketing/verification";
-import { ReceiptFacts } from "@/components/marketing/receipt-facts";
-import { Faq, faqs } from "@/components/marketing/faq";
-import { FinalCta } from "@/components/marketing/final-cta";
+import { Faq } from "@/components/marketing/faq";
+import {
+  HowVerificationWorks,
+  SafetySection,
+  SocialFeatures,
+  SocialFinalCta,
+  SocialHero,
+  WhoItsFor,
+  socialFaqs,
+} from "@/components/marketing/social-landing";
 
 const faqJsonLd = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: faqs.map((item) => ({
+  mainEntity: socialFaqs.map((item) => ({
     "@type": "Question",
     name: item.q,
     acceptedAnswer: { "@type": "Answer", text: item.a },
   })),
 };
 
-// Students only. Everything for businesses is on /merchants.
+// Perqly as a student social app (Dec 2026 plan). The old discount sections are kept in
+// components/marketing for when Deals return, but are not shown.
 export default function HomePage() {
   return (
     <>
-      <Hero />
-      <HowItWorks />
-      <InstallStrip />
-      <CategoryMarquee />
-      <ExampleOffers />
-      <StudentBenefits />
-      <Verification />
-      <ReceiptFacts />
-      <Faq />
-      <FinalCta />
+      <SocialHero />
+      <SocialFeatures />
+      <WhoItsFor />
+      <HowVerificationWorks />
+      <SafetySection />
+      <Faq items={socialFaqs} intro="What students ask us about the new Perqly." />
+      <SocialFinalCta />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }} />
     </>
   );

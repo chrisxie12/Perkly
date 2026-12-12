@@ -118,7 +118,7 @@ function PostCard({ x, y, w, h, r, photo, tint }: { x: number; y: number; w: num
 const TORN =
   "polygon(0 4%,6% 0,14% 3%,22% 0,31% 2%,40% 0,52% 3%,61% 0,72% 2%,83% 0,92% 3%,100% 1%,98% 12%,100% 25%,97% 38%,100% 52%,98% 66%,100% 80%,97% 92%,100% 100%,88% 97%,76% 100%,64% 97%,50% 100%,38% 97%,25% 100%,12% 97%,0 100%,2% 86%,0 72%,3% 58%,0 44%,2% 30%,0 16%)";
 
-function CollageFriends() {
+export function CollageFriends() {
   return (
     <>
       <Blob x={6} y={40} w={330} h={340} color="#FF6B35" shape="46% 54% 40% 60% / 50% 42% 58% 50%" />
@@ -196,7 +196,7 @@ function CollageFriends() {
   );
 }
 
-function CollageEvents() {
+export function CollageEvents() {
   return (
     <>
       <Blob x={4} y={30} w={340} h={350} color="#FF6B35" shape="52% 48% 44% 56% / 48% 56% 44% 52%" />
@@ -288,7 +288,7 @@ function CollageEvents() {
   );
 }
 
-function CollagePeople() {
+export function CollagePeople() {
   return (
     <>
       <Blob x={10} y={36} w={330} h={340} color="#D4FF00" shape="48% 52% 56% 44% / 52% 44% 56% 48%" />
@@ -323,7 +323,7 @@ const SLIDES = [
   { collage: <CollagePeople />, lead: "Find your", big: "People", tag: "before day one" },
 ];
 
-const OUTLINE =
+export const OUTLINE =
   "4px 0 #fff,-4px 0 #fff,0 4px #fff,0 -4px #fff,3px 3px #fff,-3px 3px #fff,3px -3px #fff,-3px -3px #fff,0 8px 0 rgb(0 0 0 / .25)";
 
 export function WelcomeCarousel() {

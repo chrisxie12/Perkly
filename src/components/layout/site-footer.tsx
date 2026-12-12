@@ -7,18 +7,10 @@ const columns = [
   {
     title: "Perqly",
     links: [
-      { href: "/#how-it-works", label: "How it works" },
-      { href: "/#students", label: "For students" },
+      { href: "/#features", label: "What's coming" },
+      { href: "/#who", label: "Who it's for" },
       { href: "/#faq", label: "FAQ" },
       { href: "/install", label: "Install the app" },
-    ],
-  },
-  {
-    title: "Partners",
-    links: [
-      { href: "/merchants", label: "For businesses" },
-      { href: "/register?as=merchant", label: "Merchant sign-up" },
-      { href: "/institution", label: "For institutions" },
     ],
   },
   {
@@ -44,9 +36,7 @@ export async function SiteFooter() {
       <PageContainer className="grid grid-cols-2 gap-x-6 gap-y-10 pt-12 sm:gap-12 sm:pt-16 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="col-span-2 md:col-span-1">
           <Logo inverse />
-          <p className="mt-5 max-w-xs leading-relaxed">
-            Student benefits. Real campus value. Built in Ghana for Ghanaian tertiary students.
-          </p>
+          <p className="mt-5 max-w-xs leading-relaxed">The social app for students in Ghana. Built in Accra.</p>
         </div>
         {columns.map((column) => (
           <nav key={column.title} aria-label={column.title}>

@@ -32,7 +32,7 @@ export function SiteHeader() {
             <Link href="/login">Sign in</Link>
           </Button>
           <Button asChild size="sm" className="hidden sm:inline-flex">
-            <Link href="/register">Get started</Link>
+            <Link href="/#waitlist">Get notified</Link>
           </Button>
 
           <Sheet>
@@ -73,10 +73,7 @@ export function SiteHeader() {
               </nav>
               <div className="pb-safe grid gap-3 px-5 pt-6">
                 <Button asChild variant="accent" size="lg">
-                  <Link href="/register">Get started</Link>
-                </Button>
-                <Button asChild variant="outline-inverse" size="lg">
-                  <Link href="/merchants">For businesses</Link>
+                  <Link href="/#waitlist">Get notified</Link>
                 </Button>
               </div>
             </SheetContent>

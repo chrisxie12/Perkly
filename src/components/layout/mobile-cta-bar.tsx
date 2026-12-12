@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { InstallButton } from "@/components/marketing/install-button";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
@@ -44,9 +44,14 @@ export function MobileCtaBar() {
     >
       <div className="glass flex items-center gap-3 rounded-full py-2 pr-2 pl-5">
         <p className="flex-1 text-sm leading-snug text-ink-700">
-          <span className="font-semibold text-ink-900">Free for students.</span> Live at GCTU.
+          <span className="font-semibold text-ink-900">The new Perqly.</span> Coming in 2027.
         </p>
-        <InstallButton className="h-11 px-5 text-[0.9375rem]" />
+        <Link
+          href="/#waitlist"
+          className="inline-flex h-11 items-center rounded-full bg-blue-600 px-5 text-[0.9375rem] font-semibold text-white"
+        >
+          Get notified
+        </Link>
       </div>
     </div>
   );
