@@ -40,7 +40,7 @@ insert into public.platform_staff (user_id, role) values (:'padmin', 'admin'), (
 
 select tests.as_user(:'s1');
 -- The deactivation PR adds Deals and partner review, both inserted switched on.
-select is(public.feature_switches(), '{"friends": false, "bookings": false, "campus": false, "deals": true, "partner_review": true, "social_onboarding": false, "social_feed": false}'::jsonb, 'the pilot starts with Friends, Bookings and Campus off, and Deals and partner review on');
+select is(public.feature_switches(), '{"friends": true, "bookings": false, "campus": true, "deals": true, "partner_review": true, "social_onboarding": true, "social_feed": true}'::jsonb, 'the social app starts switched on: setup, posts, Friends and Campus; Bookings stays off');
 select throws_ok(format('select public.admin_set_feature_switch(%L, true)', 'pilot.friends_enabled'), 'P0001', 'forbidden', 'students cannot switch features');
 
 select tests.as_user(:'padmin', 'aal2');
