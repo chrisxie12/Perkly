@@ -18,6 +18,14 @@ import {
   savePrivacy,
   type Person,
 } from "../actions";
+import { submitCampusCheck } from "../campus-actions";
+
+export type CampusStart = {
+  hasArea: boolean;
+  status: "pending" | "approved" | "rejected" | null;
+  reason: string | null;
+  verified: boolean;
+};
 
 type Level = "L100" | "L200" | "L300" | "L400";
 type Dm = "requests" | "following" | "friends";
@@ -239,13 +247,20 @@ export function SetupFlow({
   start,
   schools,
   vapidPublicKey,
+  campus,
+  campusOnly = false,
 }: {
   start: SetupStart;
   schools: { id: string; name: string; short_name: string }[];
   vapidPublicKey: string | null;
+  campus: CampusStart;
+  /** A finished account coming back just to check in on campus (from a notification or after a rejection). */
+  campusOnly?: boolean;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>(start.adult ? (start.username ? (start.path ? "badges" : "where") : "profile") : "birthday");
+  const [step, setStep] = useState<Step>(
+    campusOnly ? "campus" : start.adult ? (start.username ? (start.path ? "badges" : "where") : "profile") : "birthday",
+  );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -263,6 +278,37 @@ export function SetupFlow({
   const [suggest, setSuggest] = useState(start.suggest);
   const [people, setPeople] = useState<Person[] | null>(null);
   const [added, setAdded] = useState<Record<string, string>>({});
+  type CampusState = "idle" | "locating" | "denied" | "pending" | "outside" | "verified" | "rejected" | "error";
+  const [campusState, setCampusState] = useState<CampusState>(
+    campus.verified ? "verified" : campus.status === "pending" ? "pending" : campus.status === "rejected" ? "rejected" : "idle",
+  );
+  const [campusNote, setCampusNote] = useState<string | null>(campus.status === "rejected" ? campus.reason : null);
+  const checkCampus = () => {
+    if (!("geolocation" in navigator)) {
+      setCampusState("error");
+      setCampusNote("This browser can't share your location. Try Chrome or Safari on your phone.");
+      return;
+    }
+    setCampusState("locating");
+    navigator.geolocation.getCurrentPosition(
+      (pos) =>
+        startTransition(async () => {
+          const r = await submitCampusCheck(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+          if (r.ok) {
+            setCampusState(r.status === "already_verified" ? "verified" : r.status);
+            setCampusNote(null);
+          } else {
+            setCampusState("error");
+            setCampusNote(r.message);
+          }
+        }),
+      (err) => {
+        setCampusState(err.code === err.PERMISSION_DENIED ? "denied" : "error");
+        setCampusNote(err.code === err.PERMISSION_DENIED ? null : "We couldn't get your location. Step outside and try again.");
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    );
+  };
 
   const go = (next: Step) => {
     setError(null);
@@ -620,19 +666,82 @@ export function SetupFlow({
         back("rules"),
       );
 
-    case "campus":
+    case "campus": {
+      if (path === "shs_graduate")
+        return shell(
+          <>
+            <Title lead="Later on" big="Check in on campus" tag="once you start uni" />
+            <p className="mt-6 text-base leading-relaxed text-[#E4D8FF]">
+              When you start university, you&apos;ll check in on campus to get your school badge and unlock everything.
+            </p>
+          </>,
+          <Primary onClick={() => go("people")}>Continue</Primary>,
+          back("privacy"),
+        );
+      const later = (
+        <button
+          type="button"
+          onClick={() => (campusOnly ? router.replace("/student") : go("people"))}
+          className="w-full py-3 text-[15px] font-semibold text-white"
+        >
+          {campusState === "pending" || campusState === "verified" ? "Continue" : "Not on campus? Do it later"}
+        </button>
+      );
+      const notes: Record<CampusState, string | null> = {
+        idle: null,
+        locating: "Getting your location…",
+        denied: "Location is blocked for Perqly. Allow it in your browser's site settings, then try again.",
+        pending: "Sent ✓ An admin will approve your badge, usually within 2 working days. We'll let you know.",
+        outside: "You don't seem to be on campus right now. Try again when you're there.",
+        verified: "Your school badge is already approved ✓",
+        rejected: campusNote ? `Your last check wasn't approved: ${campusNote}` : "Your last check wasn't approved. Try again on campus.",
+        error: campusNote,
+      };
       return shell(
         <>
-          <Title lead="Nearly there" big="Check in on campus" tag="coming soon" />
-          <p className="mt-6 text-base leading-relaxed text-[#E4D8FF]">
-            {path === "shs_graduate"
-              ? "Once you start uni, you'll check in on campus to get your school badge."
-              : "Your school badge comes from a quick location check on campus. It's opening soon, and we'll let you know when you can do it."}
-          </p>
+          <Title lead="Nearly there" big="Check in on campus" tag="get your badge" />
+          <div
+            aria-hidden
+            className="relative mt-5 h-[170px] -rotate-[1.5deg] overflow-hidden rounded-[22px] border-4 border-white bg-[#ECEFF3]"
+          >
+            <div className="absolute top-[64px] -left-2 h-2.5 w-[420px] -rotate-[10deg] bg-white" />
+            <div className="absolute -top-5 left-[200px] h-[240px] w-2.5 rotate-[12deg] bg-white" />
+            <div className="absolute top-[28px] left-[60px] h-[110px] w-[210px] rounded-full border-[3px] border-dashed border-[#6D28D9] bg-[#6D28D9]/15" />
+            <svg width="34" height="42" viewBox="0 0 30 38" className="absolute top-[52px] left-[150px]">
+              <path d="M15 36S3 22 3 14a12 12 0 0 1 24 0c0 8-12 22-12 22z" fill="#E5521D" stroke="#fff" strokeWidth="2.5" />
+              <circle cx="15" cy="14" r="4.5" fill="#fff" />
+            </svg>
+          </div>
+          <ul className="mt-4 flex flex-col gap-2 text-sm leading-snug text-[#E4D8FF]">
+            <li>✓ We check your location once, only with your OK.</li>
+            <li>✓ We keep &ldquo;inside campus&rdquo; or &ldquo;outside&rdquo;, never where you are.</li>
+            <li>✓ A Perqly admin approves your badge.</li>
+          </ul>
+          {!campus.hasArea && campusState === "idle" && (
+            <p className="mt-3 rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold text-[#FFB396]">
+              Your school&apos;s campus area isn&apos;t set up yet, so the check may not work. You can do it later.
+            </p>
+          )}
+          {notes[campusState] && (
+            <p
+              role="status"
+              className={`mt-3 rounded-xl px-4 py-3 text-sm font-semibold ${campusState === "pending" || campusState === "verified" ? "bg-lime-400 text-[#1F2937]" : "bg-white/10 text-[#FFB396]"}`}
+            >
+              {notes[campusState]}
+            </p>
+          )}
         </>,
-        <Primary onClick={() => go("people")}>Continue</Primary>,
-        back("privacy"),
+        <>
+          {campusState !== "pending" && campusState !== "verified" && (
+            <Primary disabled={campusState === "locating" || pending} onClick={checkCampus}>
+              {campusState === "locating" || pending ? "Checking…" : "Check my location"}
+            </Primary>
+          )}
+          {later}
+        </>,
+        campusOnly ? null : back("privacy"),
       );
+    }
 
     case "people":
       return shell(

@@ -95,3 +95,39 @@ describe("onboarding gate", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 });
+
+describe("campus check actions", async () => {
+  const campus = await import("@/features/onboarding/campus-actions");
+  it("refuses impossible coordinates without calling the database", async () => {
+    expect(await campus.submitCampusCheck(120, 0, 10)).toEqual({ ok: false, message: expect.stringContaining("location") });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("sends rounded accuracy and passes the result through", async () => {
+    rpc.mockResolvedValueOnce({ data: "pending", error: null });
+    expect(await campus.submitCampusCheck(5.556, -0.196, 12.7)).toEqual({ ok: true, status: "pending" });
+    expect(rpc).toHaveBeenCalledWith("submit_campus_check", { p_lat: 5.556, p_lng: -0.196, p_accuracy_m: 13 });
+  });
+  it("explains a fuzzy location", async () => {
+    rpc.mockResolvedValueOnce(refuse("accuracy_low"));
+    expect(await campus.submitCampusCheck(5.556, -0.196, 300)).toEqual({ ok: false, message: expect.stringContaining("precise") });
+  });
+  it("asks reviewers for a reason when rejecting", async () => {
+    rpc.mockResolvedValueOnce(refuse("reason_required"));
+    const form = new FormData();
+    form.set("id", "00000000-0000-4000-8000-000000000001");
+    form.set("decision", "reject");
+    expect(await campus.decideCampusCheck({ status: "idle" }, form)).toEqual({
+      status: "error",
+      message: "Write a short reason the student will see.",
+    });
+  });
+  it("checks the campus area numbers before saving", async () => {
+    const form = new FormData();
+    form.set("institutionId", "00000000-0000-4000-8000-000000000001");
+    form.set("lat", "5.556");
+    form.set("lng", "-0.196");
+    form.set("radius", "20");
+    expect((await campus.setCampusArea({ status: "idle" }, form)).status).toBe("error");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
