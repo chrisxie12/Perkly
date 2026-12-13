@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Camera, CalendarDays, MapPin, MessageCircle, ShieldCheck, Users, Video } from "lucide-react";
+import { BarChart3, Camera, CalendarDays, MessageCircle, ShieldCheck, Users, Video } from "lucide-react";
 import { PageContainer } from "@/components/layout/page-container";
 import { WaitlistForm } from "@/components/marketing/waitlist-form";
 import { CollageFriends, CollageEvents, OUTLINE } from "@/features/auth/components/welcome-carousel";
@@ -122,14 +122,14 @@ export function WhoItsFor() {
             <div className="rounded-[1.25rem] bg-white p-6 ring-1 ring-ink-200">
               <h3 className="text-lg font-bold">University students</h3>
               <p className="mt-2 leading-relaxed text-ink-600">
-                Students at any tertiary school in Ghana. Verify your school once and you get a school badge and full access.
+                Students at any tertiary school in Ghana. Pick your school when you set up and meet people from there.
               </p>
             </div>
             <div className="rounded-[1.25rem] bg-white p-6 ring-1 ring-ink-200">
               <h3 className="text-lg font-bold">SHS graduates on their way to university</h3>
               <p className="mt-2 leading-relaxed text-ink-600">
                 Join early as a <strong className="font-semibold text-ink-900">Fresher</strong>, set up your profile and find your people
-                before you arrive. Some features open once you&apos;re on campus and verified.
+                before you arrive. Some features open once you start university.
               </p>
             </div>
             <p className="text-sm text-ink-600">Perqly is for adults: you need to be 18 or older to join.</p>
@@ -143,8 +143,8 @@ export function WhoItsFor() {
 const steps = [
   { title: "Sign in", body: "Use your Google or Apple account. No password to remember." },
   { title: "Set up your profile", body: "Your name, a username and your school, or say you've just finished SHS." },
-  { title: "Check in on campus", body: "When you're at school, Perqly checks your phone's location against your campus area once." },
-  { title: "Get your school badge", body: "A Perqly admin reviews it and approves your badge." },
+  { title: "Choose your privacy", body: "Decide who can message you and whether people can find you by name." },
+  { title: "Find your people", body: "See people from your school and SHS who chose to be suggested." },
 ];
 
 export function HowVerificationWorks() {
@@ -155,7 +155,7 @@ export function HowVerificationWorks() {
           <h2 id="verify-title" className="font-display text-display-lg font-extrabold">
             How joining works
           </h2>
-          <p className="mt-4 text-lg leading-relaxed text-ink-600">No ID cards to upload. You prove your school by being there.</p>
+          <p className="mt-4 text-lg leading-relaxed text-ink-600">No ID cards to upload and no password to remember.</p>
         </div>
         <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, n) => (
@@ -166,13 +166,6 @@ export function HowVerificationWorks() {
             </li>
           ))}
         </ol>
-        <div className="mt-6 flex items-start gap-3 rounded-[1.25rem] bg-blue-50 p-5 text-blue-900">
-          <MapPin className="mt-0.5 size-5 shrink-0" aria-hidden />
-          <p className="leading-relaxed">
-            Your location is checked once, only with your permission. Perqly keeps just &ldquo;inside campus&rdquo; or
-            &ldquo;outside&rdquo;, never your exact location, and deletes the check once it&apos;s reviewed.
-          </p>
-        </div>
       </PageContainer>
     </section>
   );
@@ -219,12 +212,8 @@ export const socialFaqs = [
     a: "Anyone 18 or older. Perqly is made for university students in Ghana and SHS graduates heading to university.",
   },
   {
-    q: "How do I verify my school?",
-    a: "While you're on campus, Perqly checks your phone's location against your school's campus area once, with your permission. An admin then approves your school badge. No ID card upload.",
-  },
-  {
-    q: "What happens to my location?",
-    a: "Perqly keeps only whether you were inside or outside the campus area, not your exact location, and deletes the check after it's reviewed.",
+    q: "Do I need to upload my student ID?",
+    a: "No. You sign in with Google or Apple, then set up your profile and pick your school.",
   },
   {
     q: "What happened to student discounts?",
