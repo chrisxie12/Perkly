@@ -79,7 +79,7 @@ export default async function StudentMessagesPage({ searchParams }: PageProps<"/
             </div>
           </div>
         ) : (
-          <InboxList items={items} showFriends={verified} showShops={switches.deals} initialFilter={archivedView ? "archived" : "all"} />
+          <InboxList items={items} showFriends={verified} showShops={false} initialFilter={archivedView ? "archived" : "all"} />
         )}
       </div>
     </AreaShell>

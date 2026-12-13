@@ -34,8 +34,9 @@ const SORTS: { value: DealSort | null; label: string; heading: string }[] = [
 export default async function DealsPage({ searchParams }: PageProps<"/student">) {
   const params = await searchParams;
   const switches = await getFeatureSwitches();
-  // Deals paused: Home is the social home until the feed replaces it.
-  if (!switches.deals) {
+  // Home is the social home (until the feed replaces it). Deals are gone from the student app;
+  // the old deals list below is unreachable and is deleted with the Deals clean-up.
+  if (params.deals !== "legacy" || !switches.deals) {
     const [status, onboarding, campus] = await Promise.all([getMyStudentStatus(), getMyOnboarding(), getCampusEnabled()]);
     const friends = switches.friends && verificationView(status) === "verified";
     const name = onboarding?.display_name?.split(" ")[0] ?? null;

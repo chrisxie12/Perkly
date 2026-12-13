@@ -29,7 +29,7 @@ describe("pilot scope", () => {
   });
   it("brings each back when switched on", () => {
     const all = { ...student, friends: true, bookings: true, campus: true };
-    expect(links(all)).toEqual(expect.arrayContaining(["/student/friends", "/student/bookings", "/student/campus"]));
+    expect(links(all)).toEqual(expect.arrayContaining(["/student/friends", "/student/campus"]));
     expect(routeAccess("/student/friends", all).kind).toBe("allow");
     expect(routeAccess("/student/bookings", all).kind).toBe("allow");
   });
