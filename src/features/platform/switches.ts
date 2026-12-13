@@ -15,6 +15,8 @@ export type FeatureSwitches = {
   partnerReview: boolean;
   /** The new social app's onboarding at /setup (part 1: profile, badges, rules, privacy, people). */
   socialOnboarding: boolean;
+  /** Posts: the Home feed, New post, comments, likes and polls. */
+  socialFeed: boolean;
 };
 
 /**
@@ -28,6 +30,7 @@ export const PILOT_DEFAULTS: FeatureSwitches = {
   deals: false,
   partnerReview: false,
   socialOnboarding: false,
+  socialFeed: false,
 };
 
 const switchesSchema = z.object({
@@ -37,14 +40,15 @@ const switchesSchema = z.object({
   deals: z.boolean(),
   partner_review: z.boolean(),
   social_onboarding: z.boolean().optional(),
+  social_feed: z.boolean().optional(),
 });
 
 /** Turns the database's answer into switches; anything unexpected reads as all off. */
 export function parseFeatureSwitches(data: unknown): FeatureSwitches {
   const parsed = switchesSchema.safeParse(data);
   if (!parsed.success) return PILOT_DEFAULTS;
-  const { partner_review, social_onboarding, ...rest } = parsed.data;
-  return { ...rest, partnerReview: partner_review, socialOnboarding: social_onboarding ?? false };
+  const { partner_review, social_onboarding, social_feed, ...rest } = parsed.data;
+  return { ...rest, partnerReview: partner_review, socialOnboarding: social_onboarding ?? false, socialFeed: social_feed ?? false };
 }
 
 /** Which optional features are switched on (super admins change these in Platform settings). */

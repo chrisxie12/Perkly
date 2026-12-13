@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { RotateCw, X } from "lucide-react";
 import { AreaShell } from "@/components/layout/area-shell";
+import { ScreenHeader } from "@/components/student/screen-header";
 import { CATEGORIES, FILTERS, deckOrder, isCategory, isFilter, resourcesHref } from "@/features/resources/model";
 import { listResources } from "@/features/resources/queries";
 import { ResourceDeck } from "@/features/resources/components/resource-deck";
@@ -40,6 +41,7 @@ export default async function ResourcesPage({ searchParams }: PageProps<"/studen
 
   return (
     <AreaShell area="student">
+      <ScreenHeader back="/student/me?tab=settings" title="Resources" />
       <ResourcePage>
         <div className="grid gap-7 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-12">
           <ResourceHeader

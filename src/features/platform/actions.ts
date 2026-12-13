@@ -12,6 +12,7 @@ const NAMES = {
   "pilot.deals_enabled": "Deals",
   "pilot.partner_review_enabled": "Partner review",
   "social.onboarding_enabled": "Social onboarding",
+  "social.feed_enabled": "Posts",
 } as const;
 
 /** Switch Friends, Bookings, Deals or partner review on or off. Super admins only; the database checks and logs it. */
@@ -24,6 +25,7 @@ export async function setFeatureSwitch(_prev: FormState, formData: FormData): Pr
         "pilot.deals_enabled",
         "pilot.partner_review_enabled",
         "social.onboarding_enabled",
+        "social.feed_enabled",
       ]),
       on: z.enum(["1", "0"]),
     })

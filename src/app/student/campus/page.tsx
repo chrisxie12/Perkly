@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bookmark, Building2, CalendarDays, Megaphone } from "lucide-react";
-import { AreaShell, PageTitle } from "@/components/layout/area-shell";
+import { AreaShell } from "@/components/layout/area-shell";
+import { HeaderPills, ScreenHeader } from "@/components/student/screen-header";
+import { getMyOnboarding } from "@/features/onboarding/state";
 import { EmptyState } from "@/components/shared/states";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -38,12 +40,13 @@ function PostList({ posts, images }: { posts: CampusPost[]; images: Map<string, 
 }
 
 export default async function CampusPage({ searchParams }: PageProps<"/student/campus">) {
-  const [enabled, status] = await Promise.all([getCampusEnabled(), getMyStudentStatus()]);
+  const [enabled, status, onboarding] = await Promise.all([getCampusEnabled(), getMyStudentStatus(), getMyOnboarding()]);
   if (!enabled.posts) return <CampusClosed />;
   const params = await searchParams;
   const cursor = decodeCursor(params.after);
   const following = params.tab === "following";
-  const verified = verificationView(status) === "verified";
+  // A student of a school: picked it in the social setup, or verified for Deals there.
+  const verified = verificationView(status) === "verified" || Boolean(onboarding?.completed && onboarding.path === "university");
 
   if (!verified) {
     // Signed in but not verified: the declared school's public posts only (detail 5).
@@ -52,13 +55,10 @@ export default async function CampusPage({ searchParams }: PageProps<"/student/c
     const next = nextCursor(posts);
     return (
       <AreaShell area="student">
-        <PageTitle title="Campus" description="Announcements and news from your school's organisations." />
+        <ScreenHeader title="Campus" />
         <div className="mb-6 rounded-[1.375rem] bg-white p-4 text-ink-900 shadow-[0_2px_10px_rgb(42_15_85/0.08)]">
-          <p className="font-semibold">Verify to see your school&apos;s posts</p>
-          <p className="mt-1 text-ink-700">Until then you can see posts your school&apos;s organisations have made public.</p>
-          <Link href="/student/verify" className={cn(buttonVariants({ size: "sm" }), "mt-3")}>
-            Verify your student status
-          </Link>
+          <p className="font-semibold">Your campus opens when you start university</p>
+          <p className="mt-1 text-ink-700">Until then you can see posts that schools&apos; organisations have made public.</p>
         </div>
         {posts.length === 0 ? (
           <EmptyState
@@ -115,12 +115,26 @@ export default async function CampusPage({ searchParams }: PageProps<"/student/c
     <AreaShell area="student">
       {!cursor && (
         <>
-          <div className="mb-4 flex items-end justify-between gap-3">
-            <h1 className="font-serif text-[2rem] leading-tight font-black tracking-[-0.03em] text-ink-900">Campus</h1>
-            <Link href="/student/campus/events" className="press text-sm font-semibold text-blue-600">
-              All events
-            </Link>
-          </div>
+          <ScreenHeader
+            title="Campus"
+            actions={
+              <Link
+                href="/student/campus/events"
+                className="press h-10 rounded-full bg-blue-800 px-4 py-2.5 text-[0.8125rem] font-bold text-white"
+              >
+                All events
+              </Link>
+            }
+          >
+            <HeaderPills
+              label="Campus"
+              items={[
+                { href: "/student/campus", label: "Events", on: view === "upcoming" && !following },
+                { href: "/student/campus?view=going", label: "Going", on: view === "going" },
+                { href: "/student/campus/organisations", label: "Groups", on: false },
+              ]}
+            />
+          </ScreenHeader>
           {featured ? (
             <FeaturedEvent post={featured} image={featured.media[0] ? (images.get(featured.media[0]) ?? null) : null} />
           ) : (

@@ -57,7 +57,15 @@ export type NavItem = {
 };
 
 export type NavGroup = { label: string | null; items: NavItem[] };
-export type AreaNav = { area: NavArea; label: string; groups: NavGroup[]; tabs: NavItem[]; more: NavItem[] };
+export type AreaNav = {
+  area: NavArea;
+  label: string;
+  groups: NavGroup[];
+  tabs: NavItem[];
+  more: NavItem[];
+  /** Students: the lime + in the middle of the bottom bar (New post), while Posts are on. */
+  compose?: string;
+};
 
 /** What the server knows about the user, from the database. */
 export type NavContext = {
@@ -70,6 +78,7 @@ export type NavContext = {
   campus?: boolean;
   /** Pilot switches: unset or false hides Friends (and friend chat) and Bookings. */
   friends?: boolean;
+  socialFeed?: boolean;
   bookings?: boolean;
   /**
    * Deals (with Pass, redemption and saved shops). Only an explicit false hides them: the app
@@ -152,6 +161,7 @@ export const ROUTE_RULES: Rule[] = [
   },
   { path: "/admin/campus-areas*", allow: (n) => canManagePlatform(n.ctx), reason: "Only Perqly admins set campus areas." },
   { path: "/admin/users*", allow: (n) => canSupport(n.ctx), reason: "Only Perqly support and admins look up accounts." },
+  { path: "/admin/post-reports*", allow: (n) => canSupport(n.ctx), reason: "Only Perqly support and admins handle post reports." },
   { path: "/admin/redemptions*", allow: (n) => canSupport(n.ctx), reason: "Only Perqly support and admins see redemptions." },
   { path: "/admin/disputes*", allow: (n) => canSupport(n.ctx), reason: "Only Perqly support and admins handle problem reports." },
   { path: "/admin/student-reports*", allow: (n) => canSupport(n.ctx), reason: "Only Perqly support and admins handle student reports." },
@@ -221,6 +231,7 @@ function studentNav(n: NavContext): AreaNav {
     label: AREA_TITLE.student,
     tabs,
     more: [],
+    compose: n.socialFeed && n.member ? "/student/new" : undefined,
     groups: [
       { label: null, items: tabs },
       {
@@ -348,6 +359,7 @@ function adminNav(n: NavContext): AreaNav {
   const disputes = item("disputes", "Problem reports", "/admin/disputes", "inbox", ["/admin/disputes*"]);
   const resources = item("resources", "Student resources", "/admin/resources", "book", ["/admin/resources*"]);
   const studentReports = item("student-reports", "Student reports", "/admin/student-reports", "shield", ["/admin/student-reports*"]);
+  const postReports = item("post-reports", "Post reports", "/admin/post-reports", "shield", ["/admin/post-reports*"]);
   const chatReports = item("chat-reports", "Chat reports", "/admin/chat-reports", "chat", ["/admin/chat-reports*"]);
   const ratingReports = item("rating-reports", "Rating reports", "/admin/rating-reports", "star", ["/admin/rating-reports*"]);
   const audit = item("audit", "Audit logs", "/admin/audit", "scroll", ["/admin/audit*"]);
@@ -377,8 +389,8 @@ function adminNav(n: NavContext): AreaNav {
       items: [
         ...(support
           ? dealsPaused
-            ? [studentReports, chatReports, reports]
-            : [redemptions, disputes, studentReports, chatReports, ratingReports, reports]
+            ? [postReports, studentReports, chatReports, reports]
+            : [redemptions, disputes, postReports, studentReports, chatReports, ratingReports, reports]
           : []),
         ...(admin ? [audit] : []),
       ],

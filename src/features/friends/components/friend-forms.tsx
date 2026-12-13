@@ -41,7 +41,11 @@ export function FriendButton({
     >
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="op" value={op} />
-      <SubmitButton size="sm" variant={variant} className="rounded-full">
+      <SubmitButton
+        size="sm"
+        variant={variant}
+        className={cn("rounded-full font-extrabold", variant === "primary" && "bg-blue-900 text-lime-400 hover:bg-blue-800")}
+      >
         {label}
       </SubmitButton>
       {state.status === "error" && (

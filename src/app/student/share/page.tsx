@@ -2,6 +2,7 @@ import { getFriendsAccess } from "@/features/friends/access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, ExternalLink, MessageCircle, Users } from "lucide-react";
+import { ScreenHeader } from "@/components/student/screen-header";
 import { AreaShell } from "@/components/layout/area-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { loadInbox } from "@/features/chat/inbox";
@@ -27,7 +28,7 @@ export default async function SharePage({ searchParams }: PageProps<"/student/sh
   return (
     <AreaShell area="student">
       <div className="max-w-2xl">
-        <h1 className="font-display text-2xl font-bold">Share to Perqly</h1>
+        <ScreenHeader title="Share to Perqly" />
 
         {!shared ? (
           <div className="mt-6 text-center">

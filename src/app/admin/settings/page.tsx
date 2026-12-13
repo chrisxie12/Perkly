@@ -98,6 +98,13 @@ export default async function SettingsPage() {
         "New and existing students go through the new setup at /setup (birthday, profile, badges, house rules, privacy, people) before the app.",
       offText: "Off: /setup is hidden and nobody is sent there. Saved setup answers are kept.",
     },
+    {
+      key: "social.feed_enabled",
+      name: "Posts",
+      on: switches.socialFeed,
+      onText: "Students see the Home feed, can post text and polls, like, comment and report. Reports are at Post reports.",
+      offText: "Off: Home shows shortcuts instead of the feed, and posting is refused. Nothing is deleted.",
+    },
   ];
   const superAdmin = ctx.platformRole === "super_admin";
   return (

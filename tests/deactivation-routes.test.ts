@@ -71,6 +71,7 @@ describe("reading the switches", () => {
       deals: true,
       partnerReview: false,
       socialOnboarding: false,
+      socialFeed: false,
     });
     expect(
       parseFeatureSwitches({ friends: false, bookings: false, campus: false, deals: false, partner_review: false, social_onboarding: true })
