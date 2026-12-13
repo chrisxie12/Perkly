@@ -47,7 +47,7 @@ export function FrameChrome({
   const tabs = topBar;
   return (
     <div
-      className="flex min-h-dvh flex-col bg-paper"
+      className={cn("flex min-h-dvh flex-col", area === "student" ? "bg-blue-50" : "bg-paper")}
       // Where sticky page headers stop: under the top bar, or just under the phone's status bar.
       style={
         {
@@ -57,7 +57,11 @@ export function FrameChrome({
         } as React.CSSProperties
       }
     >
-      {topBar ? header : <div className="pt-safe sticky top-0 z-30 bg-paper/85 backdrop-blur-xl" aria-hidden />}
+      {topBar ? (
+        header
+      ) : (
+        <div className={cn("pt-safe sticky top-0 z-30", area === "student" ? "bg-blue-50" : "bg-paper/85 backdrop-blur-xl")} aria-hidden />
+      )}
       <div className="flex flex-1">
         {side}
         <main

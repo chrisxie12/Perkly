@@ -49,3 +49,16 @@ export function percentOff(regular: number, final: number) {
   if (!(r > 0) || !(f < r)) return null;
   return Math.max(1, Math.round(((r - f) / r) * 100));
 }
+
+const shortDate = new Intl.DateTimeFormat("en-GH", { day: "numeric", month: "short", timeZone: "Africa/Accra" });
+
+/** How long ago, the short way: "Just now", "5m", "2h", "Yesterday", or a date. */
+export function ago(iso: string, now = new Date()): string {
+  const mins = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 60000));
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  if (hours < 48) return "Yesterday";
+  return shortDate.format(new Date(iso));
+}

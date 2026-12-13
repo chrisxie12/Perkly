@@ -20,9 +20,12 @@ export function InboxList({
   items,
   showFriends,
   initialFilter = "all",
+  showShops = true,
 }: {
   items: InboxItem[];
   showFriends: boolean;
+  /** The Businesses filter, only while Deals are on. */
+  showShops?: boolean;
   initialFilter?: InboxFilter;
 }) {
   const [q, setQ] = useState("");
@@ -34,13 +37,16 @@ export function InboxList({
     { id: "all", label: "All" },
     { id: "unread", label: unreadTotal > 0 ? `Unread (${unreadTotal})` : "Unread" },
     ...(showFriends ? [{ id: "friend" as const, label: "Friends" }] : []),
-    { id: "shop", label: "Businesses" },
+    ...(showShops ? [{ id: "shop" as const, label: "Businesses" }] : []),
     ...(archivedTotal > 0 || filter === "archived" ? [{ id: "archived" as const, label: `Archived (${archivedTotal})` }] : []),
   ];
 
   return (
     <div>
-      <div role="search" className="glass flex h-12 items-center gap-2 rounded-full px-4 focus-within:ring-2 focus-within:ring-blue-500">
+      <div
+        role="search"
+        className="flex h-12 items-center gap-2 rounded-full bg-white px-4 shadow-[0_2px_10px_rgb(42_15_85/0.08)] focus-within:ring-2 focus-within:ring-blue-500"
+      >
         <Search className="size-5 shrink-0 text-ink-600" aria-hidden />
         <label htmlFor="inbox-q" className="sr-only">
           Search chats
@@ -73,8 +79,8 @@ export function InboxList({
             aria-pressed={filter === f.id}
             onClick={() => setFilter(f.id)}
             className={cn(
-              "min-h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors",
-              filter === f.id ? "bg-ink-900 text-white" : "bg-white text-ink-700 ring-1 ring-ink-200",
+              "min-h-9 shrink-0 rounded-full px-4 text-sm font-bold transition-colors",
+              filter === f.id ? "bg-blue-900 text-white" : "bg-blue-100 text-blue-900 hover:bg-blue-200",
             )}
           >
             {f.label}
@@ -93,20 +99,23 @@ export function InboxList({
                 : "No chats here yet."}
         </p>
       ) : (
-        <ul className="mt-3 divide-y divide-ink-200/70 overflow-hidden rounded-3xl bg-white ring-1 ring-ink-200/70">
+        <ul className="mt-3 flex flex-col gap-2">
           {shown.map((c) => (
             <li key={c.key}>
-              <Link href={c.href} className="flex items-center gap-3 px-4 py-3 hover:bg-ink-50">
+              <Link
+                href={c.href}
+                className="press flex items-center gap-3 rounded-[1.375rem] bg-white px-3 py-2.5 shadow-[0_2px_10px_rgb(42_15_85/0.08)] hover:bg-white/80"
+              >
                 <span className="relative shrink-0">
                   {c.photo ? (
                     // eslint-disable-next-line @next/next/no-img-element -- public storage URL
-                    <img src={c.photo} alt="" className="size-13 rounded-full bg-ink-100 object-cover" />
+                    <img src={c.photo} alt="" className="size-13 rounded-full bg-blue-100 object-cover ring-3 ring-blue-100" />
                   ) : (
                     <span
                       aria-hidden
                       className={cn(
-                        "grid size-13 place-items-center rounded-full font-display text-lg font-bold",
-                        c.kind === "friend" ? "bg-gradient-to-br from-blue-400 to-blue-600 text-white" : "bg-blue-50 text-blue-700",
+                        "grid size-13 place-items-center rounded-full font-display text-lg font-bold ring-3 ring-blue-100",
+                        c.kind === "friend" ? "bg-blue-200 text-blue-900" : "bg-blue-50 text-blue-700",
                       )}
                     >
                       {initials(c.title)}
@@ -123,15 +132,12 @@ export function InboxList({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className={cn("truncate text-ink-900", c.unread > 0 ? "font-bold" : "font-semibold")}>
+                    <span className={cn("truncate text-[0.9375rem] text-ink-900", c.unread > 0 ? "font-extrabold" : "font-bold")}>
                       {c.title}
                       <span className="sr-only">{c.kind === "shop" ? ", business" : ", friend"}</span>
                     </span>
                     <span
-                      className={cn(
-                        "flex shrink-0 items-center gap-1 text-xs",
-                        c.unread > 0 ? "font-semibold text-blue-700" : "text-ink-600",
-                      )}
+                      className={cn("flex shrink-0 items-center gap-1 text-xs", c.unread > 0 ? "font-bold text-blue-500" : "text-ink-600")}
                     >
                       {c.muted && (
                         <>
@@ -148,7 +154,7 @@ export function InboxList({
                       {c.preview ?? "Say hi"}
                     </span>
                     {c.unread > 0 ? (
-                      <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-blue-600 px-1.5 text-xs font-bold text-white">
+                      <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-blue-500 px-1.5 text-xs font-extrabold text-white">
                         {c.unread > 99 ? "99+" : c.unread}
                         <span className="sr-only"> unread</span>
                       </span>

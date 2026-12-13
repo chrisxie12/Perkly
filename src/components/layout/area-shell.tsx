@@ -51,8 +51,8 @@ export async function AreaFrame({ area, children }: { area: NavArea; children: R
         <header
           className={
             area === "student"
-              ? // Same colour as the page and the phone's status bar, with no line, so the top of the app reads as one surface.
-                "pt-safe sticky top-0 z-30 bg-paper/85 backdrop-blur-xl backdrop-saturate-150"
+              ? // Solid Perqly purple with rounded bottom corners: the one header style across the student app.
+                "pt-safe theme-fixed sticky top-0 z-30 rounded-b-[1.75rem] bg-blue-900 shadow-[0_8px_24px_rgb(42_15_85/0.18)]"
               : "pt-safe sticky top-0 z-30 border-b border-ink-200/60 bg-white/75 backdrop-blur-xl backdrop-saturate-150"
           }
         >

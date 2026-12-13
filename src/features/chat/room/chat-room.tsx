@@ -526,14 +526,9 @@ export function ChatRoom({
         className={cn(
           "overflow-hidden rounded-[1.25rem] text-[0.9375rem] leading-snug break-words whitespace-pre-wrap",
           m.mine
-            ? cn(
-                "bg-gradient-to-b from-blue-500 to-blue-600 text-white shadow-sm shadow-blue-900/15",
-                !last && "rounded-br-md",
-                !first && "rounded-tr-md",
-                last && "rounded-br-[0.4rem]",
-              )
+            ? cn("bg-blue-800 text-white", !last && "rounded-br-md", !first && "rounded-tr-md", last && "rounded-br-[0.4rem]")
             : cn(
-                "bg-white text-ink-900 shadow-sm ring-1 ring-ink-200/70",
+                "bg-white text-ink-900 shadow-[0_2px_8px_rgb(42_15_85/0.08)]",
                 !last && "rounded-bl-md",
                 !first && "rounded-tl-md",
                 last && "rounded-bl-[0.4rem]",
@@ -571,11 +566,11 @@ export function ChatRoom({
         <button
           type="button"
           onClick={() => jumpTo(pinned.id)}
-          className="glass sticky top-[calc(var(--frame-top,4.5rem)+4.25rem)] z-10 mb-2 flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2 text-left"
+          className="sticky top-[calc(var(--frame-top,4.5rem)+4.5rem)] z-10 mb-2 flex w-full items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2 text-left shadow-[0_2px_8px_rgb(42_15_85/0.08)]"
         >
-          <Pin className="size-4 shrink-0 text-blue-700" aria-hidden />
+          <Pin className="size-4 shrink-0 text-blue-500" aria-hidden />
           <span className="min-w-0">
-            <span className="block text-xs font-semibold text-blue-700">Pinned</span>
+            <span className="block text-xs font-bold text-blue-500">Pinned</span>
             <span className="block truncate text-sm text-ink-900">{snippet(pinned)}</span>
           </span>
         </button>
@@ -715,7 +710,7 @@ export function ChatRoom({
             <span className="sr-only">{otherName} is typing</span>
             <span
               aria-hidden
-              className="flex items-center gap-1 rounded-[1.25rem] rounded-bl-[0.4rem] bg-white px-4 py-3 shadow-sm ring-1 ring-ink-200/70"
+              className="flex items-center gap-1 rounded-[1.25rem] rounded-bl-[0.4rem] bg-white px-4 py-3 shadow-[0_2px_8px_rgb(42_15_85/0.08)]"
             >
               <span className="typing-dot" />
               <span className="typing-dot [animation-delay:150ms]" />
@@ -731,7 +726,7 @@ export function ChatRoom({
           {blockedText}
         </p>
       ) : (
-        <div className="glass sticky bottom-[var(--frame-bottom,7rem)] rounded-[1.75rem] p-1.5 md:bottom-4">
+        <div className="sticky bottom-[var(--frame-bottom,7rem)] rounded-[1.875rem] bg-white p-1.5 shadow-[0_8px_24px_rgb(42_15_85/0.14)] md:bottom-4">
           {(replyTo || photo) && (
             <div className="flex items-center gap-2 px-2 pt-1 pb-2">
               {photo && (
@@ -785,7 +780,7 @@ export function ChatRoom({
               type="button"
               onClick={() => fileInput.current?.click()}
               aria-label="Add a photo"
-              className="grid size-11 shrink-0 place-items-center rounded-full text-blue-700 hover:bg-blue-50"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-800 hover:bg-blue-200"
             >
               <ImagePlus className="size-5" aria-hidden />
             </button>
@@ -829,7 +824,7 @@ export function ChatRoom({
               type="submit"
               disabled={!canSend}
               aria-label="Send"
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-blue-600 text-white transition-transform active:scale-90 disabled:bg-ink-200 disabled:text-ink-600"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-lime-400 text-ink-900 transition-transform active:scale-90 disabled:bg-ink-200 disabled:text-ink-600"
             >
               <SendHorizontal className="size-5" aria-hidden />
             </button>

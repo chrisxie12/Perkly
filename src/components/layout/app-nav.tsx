@@ -140,6 +140,7 @@ export function BottomNav({ nav }: { nav: AreaNav }) {
   const active = activeIn([...nav.tabs, ...nav.more], pathname);
   const moreActive = nav.more.some((i) => i.key === active);
   if (nav.tabs.length < 2 && nav.more.length === 0) return null;
+  if (nav.area === "student") return <StudentDock nav={nav} active={active} />;
   return (
     <nav
       aria-label={`${nav.label} tabs`}
@@ -241,6 +242,47 @@ export function BottomNav({ nav }: { nav: AreaNav }) {
             </details>
           </li>
         )}
+      </ul>
+    </nav>
+  );
+}
+
+/**
+ * The students' bottom bar: a solid Perqly-purple dock. The open tab is lime (icon filled),
+ * the rest are pale lilac.
+ */
+function StudentDock({ nav, active }: { nav: AreaNav; active: string | null }) {
+  return (
+    <nav
+      aria-label={`${nav.label} tabs`}
+      className="theme-fixed fixed inset-x-3 bottom-[max(0.875rem,calc(env(safe-area-inset-bottom)+0.375rem))] z-30 mx-auto max-w-md rounded-[1.875rem] bg-blue-900 px-1 shadow-[0_10px_28px_rgb(20_8_43/0.28)] md:hidden"
+    >
+      <ul className="grid h-[4.5rem] auto-cols-fr grid-flow-col items-center">
+        {nav.tabs.slice(0, 5).map((it) => {
+          const Icon = ICONS[it.icon];
+          const current = active === it.key;
+          return (
+            <li key={it.key} className="flex justify-center">
+              <Link
+                href={it.href}
+                aria-current={current ? "page" : undefined}
+                className={cn(
+                  "relative flex min-h-11 w-full flex-col items-center justify-center gap-[3px] text-xs font-bold transition-colors active:scale-95",
+                  current ? "text-lime-400" : "text-blue-100",
+                )}
+              >
+                <span className="relative">
+                  <Icon className="size-6" strokeWidth={2} fill={current ? "currentColor" : "none"} aria-hidden />
+                  <Badge badge={it.badge} />
+                </span>
+                <span className="max-w-full truncate px-0.5">
+                  {it.label}
+                  <span className="sr-only">{badgeText(it.badge)}</span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

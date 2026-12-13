@@ -29,11 +29,17 @@ export function LiveBell({
   userId,
   initialUnread,
   round = false,
+  onDark = false,
+  href = "/account/notifications",
 }: {
   userId: string;
   initialUnread: number;
-  /** A frosted round button the size of the profile photo, for the student top bar. */
+  /** A frosted round button the size of the profile photo. */
   round?: boolean;
+  /** White bell on the purple student top bar. */
+  onDark?: boolean;
+  /** Where the bell opens: the student app has its own Notifications page. */
+  href?: string;
 }) {
   const [unread, setUnread] = useState(initialUnread);
   const [pulse, setPulse] = useState(false);
@@ -42,7 +48,7 @@ export function LiveBell({
   const closeToast = useCallback(() => setToast(null), []);
   const pathname = usePathname();
   const router = useRouter();
-  const onInbox = pathname === "/account/notifications";
+  const onInbox = pathname === "/account/notifications" || pathname === "/student/notifications";
 
   const recount = useCallback(async () => {
     try {
@@ -174,11 +180,13 @@ export function LiveBell({
     <>
       <NotificationToast key={toast?.tag ?? "none"} toast={toast} onClose={closeToast} />
       <Link
-        href="/account/notifications"
+        href={href}
         className={
-          round
-            ? "press glass pq-round grid size-11 place-items-center rounded-full text-ink-900"
-            : "relative grid size-10 place-items-center rounded-full text-ink-700 hover:bg-ink-100"
+          onDark
+            ? "press relative grid size-11 place-items-center rounded-2xl text-white hover:bg-white/10"
+            : round
+              ? "press glass pq-round grid size-11 place-items-center rounded-full text-ink-900"
+              : "relative grid size-10 place-items-center rounded-full text-ink-700 hover:bg-ink-100"
         }
         aria-label={unread > 0 ? `Notifications, ${unread} new` : "Notifications"}
       >
@@ -186,7 +194,11 @@ export function LiveBell({
           <Bell className={pulse ? "size-[1.375rem] motion-safe:animate-[bell-ring_0.6s_ease-in-out_2]" : "size-[1.375rem]"} aria-hidden />
           {unread > 0 && (
             <span
-              className="absolute -top-1 -right-1.5 grid min-w-4 place-items-center rounded-full bg-orange-500 px-1 text-[0.6875rem] leading-4 font-bold text-white"
+              className={
+                onDark
+                  ? "absolute -top-1 -right-1.5 grid min-w-4 place-items-center rounded-full bg-orange-500 px-1 text-[0.6875rem] leading-4 font-bold text-white ring-2 ring-blue-900"
+                  : "absolute -top-1 -right-1.5 grid min-w-4 place-items-center rounded-full bg-orange-500 px-1 text-[0.6875rem] leading-4 font-bold text-white"
+              }
               aria-hidden
             >
               {unread > 9 ? "9+" : unread}
