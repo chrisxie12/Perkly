@@ -23,7 +23,7 @@ export default async function PostPage({ params }: PageProps<"/student/posts/[id
       <ScreenHeader
         back="/student"
         title={<span className="font-serif text-2xl font-black">Post</span>}
-        className="sticky top-[var(--frame-top)] z-20 -mt-6 mb-4 rounded-[1.75rem] pt-2 pb-2 md:pt-2"
+        className="sticky top-[var(--frame-top)] z-20 -mt-6 mb-4 pt-1 pb-3 md:pt-2"
       />
       <div className="mx-auto flex max-w-2xl flex-col gap-3.5">
         <PostCard post={post} linked={false} />
