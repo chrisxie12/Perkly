@@ -1,13 +1,11 @@
+import { getFriendsAccess } from "@/features/friends/access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, ExternalLink, MessageCircle, Users } from "lucide-react";
 import { AreaShell } from "@/components/layout/area-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { loadInbox } from "@/features/chat/inbox";
-import { getFeatureSwitches } from "@/features/platform/switches";
 import { perqlyPath, sharedMessage } from "@/features/share/model";
-import { getMyStudentStatus } from "@/features/students/queries";
-import { verificationView } from "@/features/students/status";
 import { initials } from "@/features/students/app/format";
 import { getSiteUrl } from "@/lib/env";
 
@@ -23,8 +21,7 @@ export default async function SharePage({ searchParams }: PageProps<"/student/sh
   const shared = sharedMessage({ title: params.title, text: params.text, url: params.url });
   const open = shared ? perqlyPath(shared, getSiteUrl()) : null;
 
-  const [status, switches] = await Promise.all([getMyStudentStatus(), getFeatureSwitches()]);
-  const friends = verificationView(status) === "verified" && switches.friends;
+  const friends = await getFriendsAccess();
   const chats = shared ? (await loadInbox(friends)).filter((c) => !c.closed && !c.archived).slice(0, 30) : [];
 
   return (

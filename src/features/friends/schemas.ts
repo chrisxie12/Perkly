@@ -76,7 +76,7 @@ export const reportSchema = z.object({
 });
 
 const ERRORS: Record<string, string> = {
-  not_verified: "Get verified first. Friends are for verified students.",
+  not_verified: "Finish setting up your profile first. Friends is for Perqly members.",
   verification_expired: "Your verification has expired. Renew it to use Friends.",
   account_suspended: "Your account is suspended.",
   student_not_found: "That student can't be added right now.",

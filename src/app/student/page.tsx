@@ -1,3 +1,4 @@
+import { getFriendsAccess } from "@/features/friends/access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DealCard, PopularCard } from "@/features/students/app/deal-card";
@@ -37,8 +38,8 @@ export default async function DealsPage({ searchParams }: PageProps<"/student">)
   // Home is the social home (until the feed replaces it). Deals are gone from the student app;
   // the old deals list below is unreachable and is deleted with the Deals clean-up.
   if (params.deals !== "legacy" || !switches.deals) {
-    const [status, onboarding, campus] = await Promise.all([getMyStudentStatus(), getMyOnboarding(), getCampusEnabled()]);
-    const friends = switches.friends && verificationView(status) === "verified";
+    const [onboarding, campus] = await Promise.all([getMyOnboarding(), getCampusEnabled()]);
+    const friends = await getFriendsAccess();
     const name = onboarding?.display_name?.split(" ")[0] ?? null;
     return (
       <AreaShell area="student">

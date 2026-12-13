@@ -103,7 +103,7 @@ export async function addFriend(userId: string): Promise<StepResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("send_friend_request", { p_user_id: id.data });
   if (!error) return { ok: true };
-  if (/verif|student/.test(error.message)) return { ok: false, message: "Adding friends isn't open yet. You'll find them again later." };
+  if (/verif|student/.test(error.message)) return { ok: false, message: "You can add friends once you've finished setting up." };
   return fail(error);
 }
 

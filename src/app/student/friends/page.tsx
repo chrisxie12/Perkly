@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Gift, MessageCircle, Search, Users } from "lucide-react";
-import { AreaShell, PageTitle } from "@/components/layout/area-shell";
+import { MessageCircle, Search, Users } from "lucide-react";
+import { AreaShell } from "@/components/layout/area-shell";
+import { getMyOnboarding } from "@/features/onboarding/state";
 import { initials } from "@/features/students/app/bits";
 import { FriendButton, SocialSettingsForm } from "@/features/friends/components/friend-forms";
-import { markSharedDealsSeen, openFriendChat } from "@/features/friends/actions";
+import { openFriendChat } from "@/features/friends/actions";
 import {
   getSocialSettings,
   listBlockedStudents,
   listFriendChats,
   listFriendRequests,
   listFriends,
-  listSharedDeals,
   searchClassmates,
 } from "@/features/friends/queries";
 import { friendsErrorMessage, type Classmate } from "@/features/friends/schemas";
@@ -19,21 +19,19 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Friends", robots: { index: false } };
 
-const card = "rounded-3xl bg-white p-4 ring-1 ring-ink-200/70 sm:p-5";
-const ago = new Intl.RelativeTimeFormat("en-GH", { numeric: "auto" });
-function since(iso: string) {
-  const days = Math.round((new Date(iso).getTime() - Date.now()) / 86_400_000);
-  return days === 0 ? "today" : ago.format(days, "day");
-}
+const card = "rounded-[1.375rem] bg-white p-4 shadow-[0_2px_10px_rgb(42_15_85/0.08)] sm:p-5";
 
 function Person({ name, sub, children }: { name: string; sub?: string | null; children?: React.ReactNode }) {
   return (
     <li className="flex items-center gap-3 py-3">
-      <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-blue-50 font-display font-bold text-blue-700">
+      <span
+        aria-hidden
+        className="grid size-12 shrink-0 place-items-center rounded-full bg-blue-200 font-serif font-black text-blue-900 ring-3 ring-blue-100"
+      >
         {initials(name)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold text-ink-900">{name}</span>
+        <span className="block truncate font-extrabold text-ink-900">{name}</span>
         {sub && <span className="block truncate text-sm text-ink-600">{sub}</span>}
       </span>
       {children && <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">{children}</span>}
@@ -48,7 +46,7 @@ function SearchResult({ c }: { c: Classmate }) {
       {c.relation === "none" && <FriendButton userId={c.user_id} op="add" label="Add friend" variant="primary" />}
       {c.relation === "requested" && <span className="text-sm font-medium text-ink-600">Request sent</span>}
       {c.relation === "incoming" && <FriendButton userId={c.user_id} op="accept" label="Accept" variant="primary" />}
-      {c.relation === "friends" && <span className="text-sm font-medium text-emerald-700">Friends</span>}
+      {c.relation === "friends" && <span className="text-sm font-bold text-blue-500">Friends</span>}
     </Person>
   );
 }
@@ -56,22 +54,22 @@ function SearchResult({ c }: { c: Classmate }) {
 export default async function FriendsPage({ searchParams }: PageProps<"/student/friends">) {
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 60) : "";
-  const [settings, friends, requests, shared, chats, blocked, search] = await Promise.all([
+  const [settings, friends, requests, chats, blocked, search, member] = await Promise.all([
     getSocialSettings(),
     listFriends(),
     listFriendRequests(),
-    listSharedDeals(),
     listFriendChats(),
     listBlockedStudents(),
     q.length >= 2 ? searchClassmates(q) : Promise.resolve(null),
+    getMyOnboarding().then((o) => Boolean(o?.enabled && o.completed)),
   ]);
   const incoming = requests.filter((r) => r.direction === "incoming");
   const outgoing = requests.filter((r) => r.direction === "outgoing");
-  if (shared.some((s) => !s.seen)) await markSharedDealsSeen();
 
   return (
     <AreaShell area="student">
-      <PageTitle title="Friends" description="Find classmates from your school, share deals and see what your friends are up to." />
+      <h1 className="font-serif text-[2rem] leading-tight font-black tracking-[-0.03em] text-ink-900">Friends</h1>
+      <p className="mt-1 mb-4 text-[0.9375rem] text-ink-600">Find people from your school and SHS, and chat with your friends.</p>
       {params.chat === "unavailable" && (
         <p role="alert" className="mb-6 rounded-2xl bg-orange-50 px-4 py-3 font-medium text-ink-900">
           You can only message friends.
@@ -80,18 +78,18 @@ export default async function FriendsPage({ searchParams }: PageProps<"/student/
 
       <div className="grid max-w-2xl gap-5">
         <section aria-labelledby="find-h" className={card}>
-          <h2 id="find-h" className="font-display text-lg font-bold">
-            Find classmates
+          <h2 id="find-h" className="font-serif text-xl font-black">
+            Find people
           </h2>
-          <p className="mt-1 text-sm text-ink-600">Only verified students at your school who chose to be findable show up.</p>
+          <p className="mt-1 text-sm text-ink-600">Only people who chose to be found by name show up.</p>
           <form
             role="search"
             action="/student/friends"
-            className="mt-3 flex h-12 items-center gap-2 rounded-full bg-ink-100 px-4 focus-within:ring-2 focus-within:ring-blue-500"
+            className="mt-3 flex h-12 items-center gap-2 rounded-full bg-blue-50 px-4 focus-within:ring-2 focus-within:ring-blue-500"
           >
             <Search className="size-5 text-ink-600" aria-hidden />
             <label htmlFor="friend-q" className="sr-only">
-              Search by name
+              Search by name or @username
             </label>
             <input
               id="friend-q"
@@ -100,7 +98,7 @@ export default async function FriendsPage({ searchParams }: PageProps<"/student/
               defaultValue={q}
               minLength={2}
               maxLength={60}
-              placeholder="Search by name"
+              placeholder="Search by name or @username"
               autoComplete="off"
               className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-600"
             />
@@ -112,9 +110,7 @@ export default async function FriendsPage({ searchParams }: PageProps<"/student/
                 {friendsErrorMessage(search.error)}
               </p>
             ) : search.results.length === 0 ? (
-              <p className="mt-3 text-sm text-ink-600">
-                No one found for &ldquo;{q}&rdquo;. Your classmate may not have turned on &ldquo;Let classmates find me&rdquo; yet.
-              </p>
+              <p className="mt-3 text-sm text-ink-600">No one found for &ldquo;{q}&rdquo;. They may have chosen not to be found by name.</p>
             ) : (
               <ul className="mt-2 divide-y divide-ink-100">
                 {search.results.map((c) => (
@@ -126,7 +122,7 @@ export default async function FriendsPage({ searchParams }: PageProps<"/student/
 
         {incoming.length > 0 && (
           <section aria-labelledby="req-h" className={card}>
-            <h2 id="req-h" className="font-display text-lg font-bold">
+            <h2 id="req-h" className="font-serif text-xl font-black">
               Friend requests
             </h2>
             <ul className="mt-1 divide-y divide-ink-100">
@@ -140,44 +136,12 @@ export default async function FriendsPage({ searchParams }: PageProps<"/student/
           </section>
         )}
 
-        {shared.length > 0 && (
-          <section aria-labelledby="shared-h" className={card}>
-            <h2 id="shared-h" className="flex items-center gap-2 font-display text-lg font-bold">
-              <Gift className="size-5 text-orange-500" aria-hidden /> Deals friends sent you
-            </h2>
-            <ul className="mt-1 divide-y divide-ink-100">
-              {shared.map((s) => (
-                <li key={s.id} className="py-3">
-                  {s.live ? (
-                    <Link href={`/student/offers/${s.offer_id}`} className="group block">
-                      <span className="block font-semibold text-ink-900 group-hover:text-blue-600">
-                        {s.offer_title} · {s.merchant_name}
-                      </span>
-                      <span className="block text-sm text-ink-600">
-                        From {s.sender_name}, {since(s.created_at)}
-                        {s.note ? `: “${s.note}”` : ""}
-                      </span>
-                    </Link>
-                  ) : (
-                    <>
-                      <span className="block font-semibold text-ink-600">
-                        {s.offer_title} · {s.merchant_name}
-                      </span>
-                      <span className="block text-sm text-ink-600">From {s.sender_name}. This deal has ended.</span>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
         {chats.length > 0 && (
           <Link href="/student/messages" className={cn(card, "flex items-center justify-between gap-3 font-semibold text-ink-900")}>
             <span>
               Your chats
               {chats.some((c) => c.unread > 0) && (
-                <span className="ml-2 rounded-full bg-blue-600 px-2 py-0.5 text-xs font-bold text-white">
+                <span className="ml-2 rounded-full bg-blue-500 px-2 py-0.5 text-xs font-bold text-white">
                   {chats.reduce((n, c) => n + c.unread, 0)} new
                 </span>
               )}
@@ -187,16 +151,16 @@ export default async function FriendsPage({ searchParams }: PageProps<"/student/
         )}
 
         <section aria-labelledby="friends-h" className={card}>
-          <h2 id="friends-h" className="font-display text-lg font-bold">
+          <h2 id="friends-h" className="font-serif text-xl font-black">
             Your friends {friends.length > 0 && <span className="text-ink-600">({friends.length})</span>}
           </h2>
           {friends.length === 0 ? (
             <div className="flex flex-col items-center py-6 text-center">
-              <span className="mb-2 grid size-14 place-items-center rounded-2xl bg-blue-50 text-blue-600">
+              <span className="mb-2 grid size-14 place-items-center rounded-2xl bg-blue-100 text-blue-800">
                 <Users className="size-7" aria-hidden />
               </span>
               <p className="max-w-[34ch] text-[0.9375rem] text-ink-600">
-                No friends yet. Search for a classmate above, or ask them to search for you.
+                No friends yet. Search for someone above, or ask them to search for you.
               </p>
             </div>
           ) : (
@@ -208,7 +172,7 @@ export default async function FriendsPage({ searchParams }: PageProps<"/student/
                     <button
                       type="submit"
                       aria-label={`Message ${f.name}`}
-                      className="grid size-10 place-items-center rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100"
+                      className="grid size-10 place-items-center rounded-full bg-blue-100 text-blue-800 hover:bg-blue-200"
                     >
                       <MessageCircle className="size-5" aria-hidden />
                     </button>
@@ -259,15 +223,21 @@ export default async function FriendsPage({ searchParams }: PageProps<"/student/
         </section>
 
         <section aria-labelledby="privacy-h" className={card}>
-          <h2 id="privacy-h" className="font-display text-lg font-bold">
+          <h2 id="privacy-h" className="font-serif text-xl font-black">
             Privacy
           </h2>
-          <p className="mt-1 text-sm text-ink-600">
-            Both are off until you turn them on. Your ID photo and selfie are never shown to other students.
-          </p>
-          <div className="mt-2">
-            <SocialSettingsForm settings={settings} />
-          </div>
+          {member ? (
+            <p className="mt-1 text-sm text-ink-600">
+              You chose whether people can find you by name, and whether you&apos;re suggested to schoolmates, when you set up your profile.
+            </p>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-ink-600">Both are off until you turn them on.</p>
+              <div className="mt-2">
+                <SocialSettingsForm settings={settings} />
+              </div>
+            </>
+          )}
           {blocked.length > 0 && (
             <details className="mt-3 border-t border-ink-100 pt-3">
               <summary className="cursor-pointer text-sm font-semibold text-ink-700">Blocked students ({blocked.length})</summary>

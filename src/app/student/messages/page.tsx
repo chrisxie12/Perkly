@@ -1,3 +1,4 @@
+import { getFriendsAccess } from "@/features/friends/access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, MessageCircle, UserPlus, Users } from "lucide-react";
@@ -6,17 +7,15 @@ import { buttonVariants } from "@/components/ui/button";
 import { InboxList } from "@/features/chat/components/inbox-list";
 import { loadInbox } from "@/features/chat/inbox";
 import { countFriendRequests } from "@/features/friends/queries";
-import { getMyStudentStatus } from "@/features/students/queries";
-import { verificationView } from "@/features/students/status";
 import { getFeatureSwitches } from "@/features/platform/switches";
 
 export const metadata: Metadata = { title: "Chats", robots: { index: false } };
 
 export default async function StudentMessagesPage({ searchParams }: PageProps<"/student/messages">) {
   const archivedView = (await searchParams).archived === "1";
-  const [status, switches] = await Promise.all([getMyStudentStatus(), getFeatureSwitches()]);
+  const switches = await getFeatureSwitches();
   // Friend chats only when Friends is switched on (off for the pilot).
-  const verified = verificationView(status) === "verified" && switches.friends;
+  const verified = await getFriendsAccess();
   const [items, requests] = await Promise.all([loadInbox(verified, switches.deals), verified ? countFriendRequests() : Promise.resolve(0)]);
 
   return (

@@ -14,6 +14,7 @@ import { verificationView } from "@/features/students/status";
 import { BottomNav, SideNav } from "./app-nav";
 import { getCampusEnabled } from "@/features/campus/queries";
 import { getFeatureSwitches } from "@/features/platform/switches";
+import { getMyOnboarding } from "@/features/onboarding/state";
 import { FrameChrome } from "./frame-chrome";
 import { StudentTopBar } from "./student-top-bar";
 
@@ -21,8 +22,9 @@ async function navContext(area: NavArea): Promise<NavContext | null> {
   const ctx = await getUserContext();
   if (!ctx) return null;
   if (area === "student") {
-    const [status, switches] = await Promise.all([getMyStudentStatus(), getFeatureSwitches()]);
-    return { ctx, verification: verificationView(status), ...switches };
+    const [status, switches, onboarding] = await Promise.all([getMyStudentStatus(), getFeatureSwitches(), getMyOnboarding()]);
+    const member = Boolean(onboarding?.enabled && onboarding.completed);
+    return { ctx, verification: verificationView(status), member, ...switches };
   }
   if (area === "merchant") {
     const [membership, switches] = await Promise.all([getActiveMembership(), getFeatureSwitches()]);
