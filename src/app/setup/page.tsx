@@ -5,31 +5,23 @@ import { getUserContext } from "@/lib/auth/session";
 import { getVapidPublicKey } from "@/lib/notifications/vapid";
 import { caveat, fraunces } from "@/lib/fonts/welcome";
 import { getMyOnboarding, getSetupSchools } from "@/features/onboarding/state";
-import { getMyCampusCheck } from "@/features/onboarding/campus-queries";
 import { SetupFlow } from "@/features/onboarding/components/setup-flow";
 
 export const metadata: Metadata = { title: "Set up your profile", robots: { index: false } };
 
 async function Setup({ searchParams }: { searchParams: Promise<{ step?: string | string[] }> }) {
-  const { step } = await searchParams;
-  const campusOnly = step === "campus";
+  // Kept so old links (like /setup?step=campus) still land somewhere sensible.
+  await searchParams;
   const ctx = await getUserContext();
   if (!ctx) redirect("/login?next=/setup");
   const state = await getMyOnboarding();
   if (!state?.enabled) notFound();
-  if (state.completed && !campusOnly) redirect("/student");
-  const [schools, check] = await Promise.all([getSetupSchools(), getMyCampusCheck()]);
+  if (state.completed) redirect("/student");
+  const schools = await getSetupSchools();
   return (
     <SetupFlow
       schools={schools}
-      campusOnly={state.completed && campusOnly}
       vapidPublicKey={getVapidPublicKey()}
-      campus={{
-        hasArea: check?.has_area ?? false,
-        status: check?.status ?? null,
-        reason: check?.reason ?? null,
-        verified: !!check?.verified_until,
-      }}
       start={{
         adult: state.adult,
         displayName: state.display_name ?? "",
