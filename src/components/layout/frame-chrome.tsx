@@ -30,6 +30,11 @@ export function showsTopBar(area: NavArea, _pathname?: string) {
   return area !== "student";
 }
 
+/** Student screens whose purple header runs up under the status bar (a chat, a post). */
+export function purpleTop(area: NavArea, pathname: string) {
+  return area === "student" && /^\/student\/(friends\/chat|messages|posts)\/[^/]+/.test(pathname);
+}
+
 /** Students get the bottom tabs on the main screens; screens opened from them have a back button. */
 export function showsTabs(area: NavArea, pathname: string) {
   if (area !== "student") return true;
@@ -53,13 +58,18 @@ export function FrameChrome({
   if (isImmersive(area, pathname)) return <div className="flex min-h-dvh flex-col">{children}</div>;
   const topBar = showsTopBar(area, pathname);
   const tabs = showsTabs(area, pathname);
+  const purple = purpleTop(area, pathname);
   return (
     <div
       className={cn("flex min-h-dvh flex-col", area === "student" ? "bg-blue-50" : "bg-paper")}
       // Where sticky page headers stop: under the top bar, or just under the phone's status bar.
       style={
         {
-          "--frame-top": topBar ? "calc(env(safe-area-inset-top) + 4.5rem)" : "calc(env(safe-area-inset-top) + 0.75rem)",
+          "--frame-top": topBar
+            ? "calc(env(safe-area-inset-top) + 4.5rem)"
+            : purple
+              ? "env(safe-area-inset-top)"
+              : "calc(env(safe-area-inset-top) + 0.75rem)",
           // Where sticky bottom bars (a chat's message box, a deal's button) sit on phones: above the tabs, or near the edge.
           "--frame-bottom": tabs ? "7rem" : "calc(env(safe-area-inset-bottom) + 0.75rem)",
         } as React.CSSProperties
@@ -68,7 +78,13 @@ export function FrameChrome({
       {topBar ? (
         header
       ) : area === "student" && tabs ? null : (
-        <div className={cn("pt-safe sticky top-0 z-30", area === "student" ? "bg-blue-50" : "bg-paper/85 backdrop-blur-xl")} aria-hidden />
+        <div
+          className={cn(
+            "pt-safe sticky top-0 z-30",
+            purple ? "theme-fixed bg-blue-900" : area === "student" ? "bg-blue-50" : "bg-paper/85 backdrop-blur-xl",
+          )}
+          aria-hidden
+        />
       )}
       <div className="flex flex-1">
         {side}

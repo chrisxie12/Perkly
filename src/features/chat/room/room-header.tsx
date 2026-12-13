@@ -50,22 +50,26 @@ export function RoomHeader({
     </>
   );
   return (
-    <header className="theme-fixed sticky top-[var(--frame-top,4.5rem)] z-10 mb-2 flex items-center gap-1.5 rounded-[1.75rem] bg-blue-900 py-2 pr-1.5 pl-1 text-white shadow-[0_8px_24px_rgb(42_15_85/0.18)]">
-      <Link
-        href={backHref}
-        className="grid size-11 shrink-0 place-items-center rounded-full text-white hover:bg-white/10"
-        aria-label={backLabel}
-      >
-        <ChevronLeft className="size-6" aria-hidden />
-      </Link>
-      {nameHref ? (
-        <Link href={nameHref} className="flex min-w-0 flex-1 items-center gap-2.5">
-          {who}
+    <header className="theme-fixed sticky top-[var(--frame-top,4.5rem)] z-10 -mx-4 -mt-6 mb-3 rounded-b-[1.75rem] bg-blue-900 px-2 pt-1 pb-3 text-white shadow-[0_8px_24px_rgb(42_15_85/0.18)] sm:-mx-5 md:mx-0 md:mt-0 md:rounded-[1.75rem] md:pt-2">
+      <div className="flex items-center gap-1.5">
+        <Link
+          href={backHref}
+          className="grid size-11 shrink-0 place-items-center rounded-full text-white hover:bg-white/10"
+          aria-label={backLabel}
+        >
+          <ChevronLeft className="size-6" aria-hidden />
         </Link>
-      ) : (
-        <span className="flex min-w-0 flex-1 items-center gap-2.5">{who}</span>
-      )}
-      {children}
+        {nameHref ? (
+          <Link href={nameHref} className="flex min-w-0 flex-1 items-center gap-2.5">
+            {who}
+          </Link>
+        ) : (
+          <span className="flex min-w-0 flex-1 items-center gap-2.5">{who}</span>
+        )}
+        {children}
+      </div>
+      {/* The chat fills this from the client (the disappearing-messages pill), like the Chat design. */}
+      <div id="room-header-extra" className="px-2 pt-1 empty:hidden" />
     </header>
   );
 }

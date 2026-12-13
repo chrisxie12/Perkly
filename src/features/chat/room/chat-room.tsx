@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+
+const noSubscribe = () => () => {};
 import { Check, CheckCheck, ImagePlus, Keyboard, Pin, SendHorizontal, Smile, Timer, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -11,6 +14,7 @@ import { EmojiPanel, EmojiSheet } from "./emoji-picker";
 import { MessageOverlay } from "./message-overlay";
 import { DisappearSheet } from "./disappear-sheet";
 import {
+  disappearPill,
   disappearText,
   isLive,
   latestPin,
@@ -558,6 +562,12 @@ export function ChatRoom({
   const heldMessage = held ? messages.find((x) => x.id === held.id) : undefined;
   const pinned = latestPin(messages);
   const canSend = (draft.trim().length > 0 || !!photo) && draft.trim().length <= 1000;
+  // The disappearing pill goes into the purple header (RoomHeader leaves a slot for it).
+  const headerSlot = useSyncExternalStore(
+    noSubscribe,
+    () => document.getElementById("room-header-extra"),
+    () => null,
+  );
   const who = (m: RoomMessage | undefined) => (m?.mine ? "You" : otherName);
 
   return (
@@ -566,7 +576,7 @@ export function ChatRoom({
         <button
           type="button"
           onClick={() => jumpTo(pinned.id)}
-          className="sticky top-[calc(var(--frame-top,4.5rem)+4.5rem)] z-10 mb-2 flex w-full items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2 text-left shadow-[0_2px_8px_rgb(42_15_85/0.08)]"
+          className="sticky top-[calc(var(--frame-top,4.5rem)+6.5rem)] z-10 mb-2 flex w-full items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2 text-left shadow-[0_2px_8px_rgb(42_15_85/0.08)]"
         >
           <Pin className="size-4 shrink-0 text-blue-500" aria-hidden />
           <span className="min-w-0">
@@ -575,21 +585,22 @@ export function ChatRoom({
           </span>
         </button>
       )}
-      {kind === "friend" && disappear && (
-        <button
-          type="button"
-          onClick={() => !blocked && setDisappearOpen(true)}
-          disabled={blocked}
-          className="mx-auto mb-1 flex max-w-full items-center gap-2 rounded-full bg-ink-100/80 px-3.5 py-1.5 text-left text-xs text-ink-700 backdrop-blur disabled:opacity-70"
-        >
-          <Timer className="size-3.5 shrink-0 text-blue-700" aria-hidden />
-          <span className="min-w-0">
-            {disappearText(disappear)}
-            {setBy && <span className="text-ink-500"> {setBy === "me" ? "You set this." : `${otherName} set this.`}</span>}
-            {!blocked && <span className="ml-1 font-semibold text-blue-700">Change</span>}
-          </span>
-        </button>
-      )}
+      {kind === "friend" &&
+        disappear &&
+        headerSlot &&
+        createPortal(
+          <button
+            type="button"
+            onClick={() => !blocked && setDisappearOpen(true)}
+            disabled={blocked}
+            aria-label={`${disappearText(disappear)}${blocked ? "" : " Change"}`}
+            className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-blue-800 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-70"
+          >
+            <Timer className="size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{disappearPill(disappear)}</span>
+          </button>,
+          headerSlot,
+        )}
       <ol className="flex flex-1 flex-col px-1 pb-4" aria-label="Messages">
         {messages.length === 0 &&
           (emptyCard ? (
@@ -824,7 +835,7 @@ export function ChatRoom({
               type="submit"
               disabled={!canSend}
               aria-label="Send"
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-lime-400 text-ink-900 transition-transform active:scale-90 disabled:bg-ink-200 disabled:text-ink-600"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-lime-400 text-ink-900 transition-transform active:scale-90 disabled:opacity-60"
             >
               <SendHorizontal className="size-5" aria-hidden />
             </button>

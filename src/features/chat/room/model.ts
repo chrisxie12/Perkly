@@ -78,6 +78,12 @@ export const DISAPPEAR_OPTIONS: { value: DisappearMode; label: string; detail: s
   { value: "seen", label: "After viewing", detail: "Messages disappear once they've been opened and the chat is closed." },
 ];
 
+/** The short pill in a friend chat's header. */
+export function disappearPill(mode: DisappearMode) {
+  if (mode === "seen") return "Messages disappear after they're seen";
+  return `Messages disappear after ${mode === "12h" ? "12" : "24"} hours`;
+}
+
 export function disappearText(mode: DisappearMode) {
   return (DISAPPEAR_OPTIONS.find((o) => o.value === mode) ?? DISAPPEAR_OPTIONS[0]).detail;
 }
