@@ -79,6 +79,8 @@ describe("menus by role", () => {
       "Institutions",
       "Student resources",
       "Staff",
+      "Campus checks",
+      "Campus areas",
       "Redemptions",
       "Problem reports",
       "Student reports",
@@ -89,7 +91,7 @@ describe("menus by role", () => {
       "Events",
       "Settings",
     ]);
-    expect(nav.groups.map((g) => g.label)).toEqual([null, "Partners", "People", "Activity", "Events", null]);
+    expect(nav.groups.map((g) => g.label)).toEqual([null, "Partners", "People", "School badges", "Activity", "Events", null]);
   });
 
   it("shows Student resources to admins only, not support staff", () => {
@@ -114,7 +116,7 @@ describe("menus by role", () => {
 
   it("keeps the sidebar groups for Perqly admins", () => {
     const nav = navFor("admin", staff("super_admin"));
-    expect(nav.groups.map((g) => g.label)).toEqual([null, "Partners", "People", "Activity", "Events", null]);
+    expect(nav.groups.map((g) => g.label)).toEqual([null, "Partners", "People", "School badges", "Activity", "Events", null]);
     // Support staff don't manage events.
     expect(navFor("admin", staff("support")).groups.map((g) => g.label)).not.toContain("Events");
   });
@@ -128,7 +130,8 @@ describe("menus by role", () => {
     expect(all).not.toContain("Audit logs");
     expect(all).not.toContain("Settings");
     const rev = navFor("admin", staff("reviewer")).groups.flatMap((g) => g.items.map((i) => i.label));
-    expect(rev).toEqual(["Overview", "Institutions", "Merchants", "Offers"]);
+    expect(rev).toEqual(["Overview", "Institutions", "Merchants", "Offers", "Campus checks"]);
+    expect(all).not.toContain("Campus checks");
   });
 
   it("never puts more than five tabs on a phone", () => {

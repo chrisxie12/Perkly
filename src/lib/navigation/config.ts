@@ -143,6 +143,12 @@ export const ROUTE_RULES: Rule[] = [
   },
   // Perqly staff
   { path: "/admin/institutions/new*", allow: (n) => canManagePlatform(n.ctx), reason: "Only Perqly admins add institutions." },
+  {
+    path: "/admin/campus-checks*",
+    allow: (n) => n.ctx.platformRole === "reviewer" || canManagePlatform(n.ctx),
+    reason: "Only Perqly reviewers and admins review campus checks.",
+  },
+  { path: "/admin/campus-areas*", allow: (n) => canManagePlatform(n.ctx), reason: "Only Perqly admins set campus areas." },
   { path: "/admin/users*", allow: (n) => canSupport(n.ctx), reason: "Only Perqly support and admins look up accounts." },
   { path: "/admin/redemptions*", allow: (n) => canSupport(n.ctx), reason: "Only Perqly support and admins see redemptions." },
   { path: "/admin/disputes*", allow: (n) => canSupport(n.ctx), reason: "Only Perqly support and admins handle problem reports." },
@@ -366,6 +372,9 @@ function adminNav(n: NavContext): AreaNav {
   const audit = item("audit", "Audit logs", "/admin/audit", "scroll", ["/admin/audit*"]);
   const settings = item("settings", "Settings", "/admin/settings", "settings", ["/admin/settings*"]);
   const events = item("events", "Events", "/admin/events", "calendar", ["/admin/events*"]);
+  const campusReviewer = n.ctx.platformRole === "reviewer" || admin;
+  const campusChecks = item("campus-checks", "Campus checks", "/admin/campus-checks", "badge", ["/admin/campus-checks*"]);
+  const campusAreas = item("campus-areas", "Campus areas", "/admin/campus-areas", "map", ["/admin/campus-areas*"]);
   // Perqly admins verify students for any school (D16); the review queue lives in the school area.
   const reviews = item("reviews", "Student reviews", "/institution/reviews", "inbox", ["/institution/reviews*"]);
   const canReview = n.ctx.delegatedInstitutions.length > 0;
@@ -381,6 +390,7 @@ function adminNav(n: NavContext): AreaNav {
       items: [...(canReview ? [reviews] : []), institutions, ...(dealsPaused ? [] : [merchants, offers]), ...(admin ? [resources] : [])],
     },
     { label: "People", items: [...(support ? [users] : []), ...(admin ? [staff] : [])] },
+    { label: "School badges", items: [...(campusReviewer ? [campusChecks] : []), ...(admin ? [campusAreas] : [])] },
     {
       label: "Activity",
       items: [
