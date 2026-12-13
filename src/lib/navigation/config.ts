@@ -209,17 +209,18 @@ function studentNav(n: NavContext): AreaNav {
   const view = n.verification ?? null;
   const verified = view === "verified";
   const needsAction = view !== null && ["needs_profile", "apply", "resubmit", "rejected", "expired"].includes(view);
-  // Bottom bar: places to go. "Me" (profile and settings) is the panel that slides in from
-  // the left (swipe right on Home, or tap the Perqly logo); Scan is the button in Home's search bar.
-  // While Deals are paused, Home stays (until the social home replaces it) but the deal
-  // places are hidden: Explore, My Deals, Scan, Saved shops and Problem reports.
+  // Bottom bar (the social app): Home, Campus (while it's switched on), Chats and Profile.
+  // Deal places (Explore, My Deals, Scan, Saved shops, Problem reports) only show while
+  // Deals are switched on, and then in the menu, not the bottom bar.
+  const home = item("deals", "Home", "/student", "home", deals ? ["/student", "/student/offers*", "/student/merchants*"] : ["/student"]);
+  const chats = item("messages", "Chats", "/student/messages", "chat", ["/student/messages*"]);
+  const me = item("me", "Profile", "/student/me", "user", ["/student/me*"], needsAction ? "dot" : undefined);
   const tabs = [
-    item("deals", "Home", "/student", "home", deals ? ["/student", "/student/offers*", "/student/merchants*"] : ["/student"]),
-    ...(deals ? [item("map", "Explore", "/student/map", "compass", ["/student/map*"])] : []),
-    item("resources", "Resources", "/student/resources", "book", ["/student/resources*"]),
-    ...(deals ? [item("savings", "My Deals", "/student/history", "heart", ["/student/history*"])] : []),
-    // Only while Campus is switched on (it's off for the pilot).
+    home,
+    // Only while Campus is switched on.
     ...(n.campus ? [item("campus", "Campus", "/student/campus", "cap", ["/student/campus*"])] : []),
+    chats,
+    me,
   ];
   const scan = item(
     "scan",
@@ -229,7 +230,6 @@ function studentNav(n: NavContext): AreaNav {
     ["/student/scan*", "/student/redeem*"],
     verified ? undefined : "lock",
   );
-  const me = item("me", "Me", "/student/me", "user", ["/student/me*"], needsAction ? "dot" : undefined);
   return {
     area: "student",
     label: AREA_TITLE.student,
@@ -240,14 +240,21 @@ function studentNav(n: NavContext): AreaNav {
       {
         label: "You",
         items: [
-          me,
-          ...(deals ? [scan, item("saved", "Saved shops", "/student/favourites", "heart", ["/student/favourites*"])] : []),
-          ...(n.bookings ? [item("bookings", "Bookings", "/student/bookings", "calendar", ["/student/bookings*"])] : []),
+          item("notifications", "Notifications", "/student/notifications", "bell", ["/student/notifications*"]),
           ...(n.friends ? [item("friends", "Friends", "/student/friends", "users", ["/student/friends*"])] : []),
-          ...(deals ? [item("problems", "Problem reports", "/student/problems", "inbox", ["/student/problems*"])] : []),
-          item("messages", "Chats", "/student/messages", "chat", ["/student/messages*"]),
-          item("details", "School details", "/student/profile", "building", ["/student/profile*"]),
-          item("verify", "Verification", "/student/verify", "badge", ["/student/verify*"]),
+          item("resources", "Resources", "/student/resources", "book", ["/student/resources*"]),
+          ...(deals
+            ? [
+                item("map", "Explore", "/student/map", "compass", ["/student/map*"]),
+                item("savings", "My Deals", "/student/history", "heart", ["/student/history*"]),
+                scan,
+                item("saved", "Saved shops", "/student/favourites", "heart", ["/student/favourites*"]),
+                item("problems", "Problem reports", "/student/problems", "inbox", ["/student/problems*"]),
+                item("details", "School details", "/student/profile", "building", ["/student/profile*"]),
+                item("verify", "Verification", "/student/verify", "badge", ["/student/verify*"]),
+              ]
+            : []),
+          ...(n.bookings ? [item("bookings", "Bookings", "/student/bookings", "calendar", ["/student/bookings*"])] : []),
         ],
       },
     ],

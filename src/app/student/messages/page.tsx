@@ -23,11 +23,11 @@ export default async function StudentMessagesPage({ searchParams }: PageProps<"/
     <AreaShell area="student">
       <div className="max-w-2xl">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h1 className="font-display text-2xl font-bold">Chats</h1>
+          <h1 className="font-serif text-[2rem] leading-tight font-black tracking-[-0.03em] text-ink-900">Chats</h1>
           {verified && (
             <Link
               href="/student/friends"
-              className="press inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-blue-700 hover:bg-blue-50"
+              className="press inline-flex min-h-11 items-center gap-1.5 rounded-full bg-blue-900 px-4 text-sm font-bold text-white"
             >
               <UserPlus className="size-4" aria-hidden />
               Find friends
@@ -36,8 +36,11 @@ export default async function StudentMessagesPage({ searchParams }: PageProps<"/
         </div>
 
         {requests > 0 && (
-          <Link href="/student/friends" className="glass mb-3 flex items-center gap-3 rounded-3xl px-4 py-3">
-            <span aria-hidden className="grid size-10 place-items-center rounded-full bg-orange-100 text-orange-700">
+          <Link
+            href="/student/friends"
+            className="mb-3 flex items-center gap-3 rounded-[1.375rem] bg-white px-4 py-3 shadow-[0_2px_10px_rgb(42_15_85/0.08)]"
+          >
+            <span aria-hidden className="grid size-10 place-items-center rounded-2xl bg-blue-100 text-blue-800">
               <Users className="size-5" />
             </span>
             <span className="min-w-0 flex-1 font-semibold text-ink-900">
@@ -49,10 +52,10 @@ export default async function StudentMessagesPage({ searchParams }: PageProps<"/
 
         {items.length === 0 ? (
           <div className="flex flex-col items-center px-6 py-10 text-center">
-            <span className="mb-2 grid size-16 place-items-center rounded-2xl bg-blue-50 text-blue-600">
+            <span className="mb-2 grid size-16 place-items-center rounded-2xl bg-white text-blue-600 shadow-[0_2px_10px_rgb(42_15_85/0.08)]">
               <MessageCircle className="size-7" aria-hidden />
             </span>
-            <h2 className="font-display text-xl font-bold">No chats yet</h2>
+            <h2 className="font-serif text-xl font-black">No chats yet</h2>
             <p className="mt-1 max-w-[34ch] text-[0.9375rem] text-ink-600">
               {!switches.deals
                 ? verified
@@ -76,7 +79,7 @@ export default async function StudentMessagesPage({ searchParams }: PageProps<"/
             </div>
           </div>
         ) : (
-          <InboxList items={items} showFriends={verified} initialFilter={archivedView ? "archived" : "all"} />
+          <InboxList items={items} showFriends={verified} showShops={switches.deals} initialFilter={archivedView ? "archived" : "all"} />
         )}
       </div>
     </AreaShell>

@@ -18,9 +18,9 @@ export function HeaderStatus({ chatId, sub }: { chatId: string; sub?: string }) 
   }, [chatId]);
   if (typing)
     return (
-      <span className="block truncate text-xs font-semibold text-blue-700" aria-live="polite">
+      <span className="block truncate text-xs font-semibold text-lime-400" aria-live="polite">
         typing…
       </span>
     );
-  return sub ? <span className="block truncate text-xs text-ink-600">{sub}</span> : null;
+  return sub ? <span className="block truncate text-xs text-blue-200">{sub}</span> : null;
 }

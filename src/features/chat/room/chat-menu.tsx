@@ -103,7 +103,7 @@ export function ChatMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Chat options"
-        className="grid size-11 place-items-center rounded-full text-ink-700 hover:bg-ink-100"
+        className="grid size-11 place-items-center rounded-full text-current hover:bg-white/10"
       >
         <MoreHorizontal className="size-6" aria-hidden />
       </button>

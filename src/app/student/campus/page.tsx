@@ -53,7 +53,7 @@ export default async function CampusPage({ searchParams }: PageProps<"/student/c
     return (
       <AreaShell area="student">
         <PageTitle title="Campus" description="Announcements and news from your school's organisations." />
-        <div className="mb-6 rounded-2xl bg-blue-50 p-4 text-ink-900">
+        <div className="mb-6 rounded-[1.375rem] bg-white p-4 text-ink-900 shadow-[0_2px_10px_rgb(42_15_85/0.08)]">
           <p className="font-semibold">Verify to see your school&apos;s posts</p>
           <p className="mt-1 text-ink-700">Until then you can see posts your school&apos;s organisations have made public.</p>
           <Link href="/student/verify" className={cn(buttonVariants({ size: "sm" }), "mt-3")}>
@@ -94,8 +94,8 @@ export default async function CampusPage({ searchParams }: PageProps<"/student/c
       href={key === "all" ? "/student/campus" : "/student/campus?tab=following"}
       aria-current={(key === "following") === following ? "page" : undefined}
       className={cn(
-        "press rounded-full px-4 py-2 text-sm font-semibold",
-        (key === "following") === following ? "bg-ink-900 text-white" : "bg-white text-ink-700 ring-1 ring-ink-200",
+        "press rounded-full px-4 py-2 text-sm font-bold",
+        (key === "following") === following ? "bg-blue-900 text-white" : "bg-blue-100 text-blue-900 hover:bg-blue-200",
       )}
     >
       {label}
@@ -106,10 +106,7 @@ export default async function CampusPage({ searchParams }: PageProps<"/student/c
       href={key === "upcoming" ? "/student/campus" : "/student/campus?view=going"}
       scroll={false}
       aria-current={view === key ? "page" : undefined}
-      className={cn(
-        "press rounded-full px-4 py-2 text-sm font-semibold",
-        view === key ? "bg-white text-ink-900 shadow-soft" : "text-ink-700",
-      )}
+      className={cn("press rounded-full px-4 py-2 text-sm font-semibold", view === key ? "bg-blue-900 text-white" : "text-blue-900")}
     >
       {label}
     </Link>
@@ -119,7 +116,7 @@ export default async function CampusPage({ searchParams }: PageProps<"/student/c
       {!cursor && (
         <>
           <div className="mb-4 flex items-end justify-between gap-3">
-            <h1 className="font-display text-display-md font-extrabold tracking-tight">Campus</h1>
+            <h1 className="font-serif text-[2rem] leading-tight font-black tracking-[-0.03em] text-ink-900">Campus</h1>
             <Link href="/student/campus/events" className="press text-sm font-semibold text-blue-600">
               All events
             </Link>
@@ -135,16 +132,16 @@ export default async function CampusPage({ searchParams }: PageProps<"/student/c
           )}
           <section aria-labelledby="events" className="mt-6">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 id="events" className="font-display text-xl font-bold">
+              <h2 id="events" className="font-serif text-xl font-black">
                 {view === "going" ? "You're going" : "Coming up"}
               </h2>
-              <nav aria-label="Events" className="flex rounded-full bg-ink-900/[0.06] p-1">
+              <nav aria-label="Events" className="flex rounded-full bg-blue-100 p-1">
                 {seg("upcoming", "Coming up")}
                 {seg("going", "Going")}
               </nav>
             </div>
             {list.length === 0 ? (
-              <p className="rounded-[1.5rem] bg-white p-4 text-ink-700 ring-1 ring-ink-900/5">
+              <p className="rounded-[1.375rem] bg-white p-4 text-ink-700 shadow-[0_2px_10px_rgb(42_15_85/0.08)]">
                 {view === "going" ? "Events you're going to, and your tickets, show up here." : "Nothing else coming up yet."}
               </p>
             ) : (
@@ -160,13 +157,13 @@ export default async function CampusPage({ searchParams }: PageProps<"/student/c
           <nav className="mt-6 mb-8 flex gap-2 overflow-x-auto" aria-label="Campus">
             <Link
               href="/student/campus/organisations"
-              className="glass press flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 font-medium"
+              className="press flex shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2.5 font-bold text-ink-900 shadow-[0_2px_10px_rgb(42_15_85/0.08)]"
             >
               <Building2 className="size-5 text-blue-600" aria-hidden /> Organisations
             </Link>
             <Link
               href="/student/campus/saved"
-              className="glass press flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 font-medium"
+              className="press flex shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2.5 font-bold text-ink-900 shadow-[0_2px_10px_rgb(42_15_85/0.08)]"
             >
               <Bookmark className="size-5 text-blue-600" aria-hidden /> Saved posts
             </Link>
@@ -175,13 +172,13 @@ export default async function CampusPage({ searchParams }: PageProps<"/student/c
       )}
       {highlights.length > 0 && (
         <section aria-labelledby="highlights" className="mb-8">
-          <h2 id="highlights" className="mb-3 font-display text-xl font-bold">
+          <h2 id="highlights" className="mb-3 font-serif text-xl font-black">
             Pinned and urgent
           </h2>
           <PostList posts={highlights} images={images} />
         </section>
       )}
-      <h2 className="mb-3 font-display text-xl font-bold">Latest from campus</h2>
+      <h2 className="mb-3 font-serif text-xl font-black">Latest from campus</h2>
       <div className="mb-4 flex gap-2">
         {tab("all", "All posts")}
         {tab("following", "Following")}

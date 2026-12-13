@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { percentOff, postedLabel } from "@/features/students/app/format";
+import { ago as agoLabel, percentOff, postedLabel } from "@/features/students/app/format";
 
 const now = new Date("2026-11-23T12:00:00Z");
 const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
@@ -31,5 +31,16 @@ describe("percentOff", () => {
   it("is null with no saving or no price", () => {
     expect(percentOff(20, 20)).toBeNull();
     expect(percentOff(0, 0)).toBeNull();
+  });
+});
+
+describe("agoLabel", () => {
+  const now = new Date("2026-12-13T12:00:00Z");
+  it("reads like a messaging app", () => {
+    expect(agoLabel("2026-12-13T11:59:40Z", now)).toBe("Just now");
+    expect(agoLabel("2026-12-13T11:55:00Z", now)).toBe("5m");
+    expect(agoLabel("2026-12-13T10:00:00Z", now)).toBe("2h");
+    expect(agoLabel("2026-12-12T08:00:00Z", now)).toBe("Yesterday");
+    expect(agoLabel("2026-12-01T08:00:00Z", now)).toBe("1 Dec");
   });
 });

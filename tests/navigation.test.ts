@@ -35,10 +35,10 @@ const instAdmin: NavContext = { ctx: ctx({ institutionRoles: [{ institutionId: "
 const staff = (platformRole: UserContext["platformRole"]): NavContext => ({ ctx: ctx({ platformRole }) });
 
 describe("menus by role", () => {
-  it("gives students Home, Explore, Resources and My Deals, plus Campus when it's switched on", () => {
-    expect(labels("student", student)).toEqual(["Home", "Explore", "Resources", "My Deals"]);
-    expect(labels("student", { ...student, campus: true })).toEqual(["Home", "Explore", "Resources", "My Deals", "Campus"]);
-    // "Me" is the slide-in panel and Scan is in Home's search bar, not tabs; the sidebar still lists both.
+  it("gives students Home, Chats and Profile, plus Campus when it's switched on", () => {
+    expect(labels("student", student)).toEqual(["Home", "Chats", "Profile"]);
+    expect(labels("student", { ...student, campus: true })).toEqual(["Home", "Campus", "Chats", "Profile"]);
+    // Deal places live in the menu, not the tabs, and only while Deals are on.
     const sidebar = navFor("student", student).groups.flatMap((g) => g.items.map((i) => i.key));
     expect(sidebar).toContain("me");
     expect(sidebar).toContain("scan");
@@ -157,9 +157,8 @@ describe("active tab", () => {
     expect(activeIn(s, "/student")).toBe("deals");
     expect(activeIn(s, "/student/offers/123")).toBe("deals");
     expect(activeIn(s, "/student/merchants/fresh-fade")).toBe("deals");
-    expect(activeIn(s, "/student/resources/studadata")).toBe("resources");
-    expect(activeIn(s, "/student/map")).toBe("map");
-    expect(activeIn(s, "/student/history")).toBe("savings");
+    expect(activeIn(s, "/student/messages/abc")).toBe("messages");
+    expect(activeIn(s, "/student/me/photo")).toBe("me");
     const m = navFor("merchant", owner).tabs;
     expect(activeIn(m, "/merchant")).toBe("overview");
     expect(activeIn(m, "/merchant/catalogue")).toBe("offers");

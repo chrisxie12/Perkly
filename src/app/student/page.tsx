@@ -18,6 +18,9 @@ import { CategoryTile } from "@/features/students/app/bits";
 import { SortMenu } from "@/features/students/app/sort-menu";
 import { getCampusEnabled } from "@/features/campus/queries";
 import { CampusHomeCard } from "@/features/campus/components/campus-home-card";
+import { getFeatureSwitches } from "@/features/platform/switches";
+import { getMyOnboarding } from "@/features/onboarding/state";
+import { SocialHome } from "@/features/students/app/social-home";
 
 export const metadata: Metadata = { title: "Deals", robots: { index: false } };
 
@@ -30,6 +33,18 @@ const SORTS: { value: DealSort | null; label: string; heading: string }[] = [
 
 export default async function DealsPage({ searchParams }: PageProps<"/student">) {
   const params = await searchParams;
+  const switches = await getFeatureSwitches();
+  // Deals paused: Home is the social home until the feed replaces it.
+  if (!switches.deals) {
+    const [status, onboarding, campus] = await Promise.all([getMyStudentStatus(), getMyOnboarding(), getCampusEnabled()]);
+    const friends = switches.friends && verificationView(status) === "verified";
+    const name = onboarding?.display_name?.split(" ")[0] ?? null;
+    return (
+      <AreaShell area="student">
+        <SocialHome name={name} campus={campus.posts} friends={friends} />
+      </AreaShell>
+    );
+  }
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
   const category = typeof params.category === "string" ? params.category : "";
   const sort = DEAL_SORTS.find((x) => x === params.sort) ?? null;

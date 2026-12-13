@@ -65,11 +65,11 @@ describe("Organise area", () => {
 });
 
 describe("Campus menu items", () => {
-  it("shows Campus as the fifth student tab only while Campus is switched on (off for the pilot)", () => {
+  it("shows Campus as a student tab only while Campus is switched on (off for the pilot)", () => {
     const off = navFor("student", { ctx: base, verification: "verified" }).tabs.map((t) => t.label);
     const on = navFor("student", { ctx: base, verification: "verified", campus: true }).tabs.map((t) => t.label);
-    expect(off).toEqual(["Home", "Explore", "Resources", "My Deals"]);
-    expect(on).toEqual(["Home", "Explore", "Resources", "My Deals", "Campus"]);
+    expect(off).toEqual(["Home", "Chats", "Profile"]);
+    expect(on).toEqual(["Home", "Campus", "Chats", "Profile"]);
   });
 
   it("limits the admin Campus pages by staff role", () => {

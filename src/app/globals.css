@@ -21,6 +21,8 @@
   /* Typeface: Geist, loaded with next/font/local in app/layout.tsx */
   --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  /* Fraunces: headings in the student app (loaded in app/student/layout.tsx) */
+  --font-serif: var(--font-fraunces), Georgia, serif;
 
   /* Perqly Purple (named blue-* for history; see above) */
   --color-blue-50: #f5f0ff;

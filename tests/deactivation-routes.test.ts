@@ -123,10 +123,11 @@ describe("student navigation", () => {
       expect(off).not.toContain(href);
     }
   });
-  it("keeps Home, Chats, Resources and Verification while Deals are off", () => {
+  it("keeps Home, Chats, Notifications and Resources while Deals are off, and hides Deals verification", () => {
     expect(hrefs({ ...student, deals: false })).toEqual(
-      expect.arrayContaining(["/student", "/student/messages", "/student/resources", "/student/verify"]),
+      expect.arrayContaining(["/student", "/student/messages", "/student/notifications", "/student/resources"]),
     );
+    expect(hrefs({ ...student, deals: false })).not.toContain("/student/verify");
   });
   it("hides Bookings by its own switch", () => {
     expect(hrefs({ ...student, deals: true, bookings: false })).not.toContain("/student/bookings");
