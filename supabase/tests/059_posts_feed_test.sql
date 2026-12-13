@@ -1,6 +1,9 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
+-- These tests start from everything switched off (the release turns the social app on: 20261216090000).
+update private.app_settings set value = '0'::jsonb
+ where key in ('social.onboarding_enabled', 'social.feed_enabled', 'pilot.friends_enabled', 'campus.posts_enabled');
 
 -- Social app phase 2: posts, the feed, likes, comments, reports and the switch.
 create schema tests;
