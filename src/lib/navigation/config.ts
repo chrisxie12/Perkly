@@ -63,6 +63,8 @@ export type AreaNav = { area: NavArea; label: string; groups: NavGroup[]; tabs: 
 export type NavContext = {
   ctx: UserContext;
   verification?: VerificationView | null;
+  /** Finished the social setup (while social onboarding is on): can use Friends. */
+  member?: boolean;
   membership?: MerchantMembership | null;
   /** Campus switched on (C1). Unset or false: no Campus links appear. */
   campus?: boolean;
@@ -106,8 +108,8 @@ export const ROUTE_RULES: Rule[] = [
   // Students
   {
     path: "/student/friends*",
-    allow: (n) => Boolean(n.friends) && n.verification === "verified",
-    reason: "Friends aren't part of the Perqly pilot yet. Your chats with businesses are in Chats.",
+    allow: (n) => Boolean(n.friends) && (n.verification === "verified" || Boolean(n.member)),
+    reason: "Friends opens once it's switched on and you've finished setting up your profile.",
   },
   { path: "/student/bookings*", allow: (n) => Boolean(n.bookings), reason: "Booking ahead isn't part of the Perqly pilot yet." },
   // Business

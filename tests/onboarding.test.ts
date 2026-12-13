@@ -52,11 +52,11 @@ describe("onboarding actions", () => {
     rpc.mockResolvedValueOnce(refuse("feature_paused"));
     expect(await actions.acceptGuidelines()).toEqual({ ok: false, message: "Setup isn't open yet. Try again later." });
   });
-  it("explains that adding friends isn't open yet", async () => {
+  it("explains that adding friends needs a finished setup", async () => {
     rpc.mockResolvedValueOnce(refuse("not_verified_student"));
     expect(await actions.addFriend("00000000-0000-4000-8000-000000000001")).toEqual({
       ok: false,
-      message: "Adding friends isn't open yet. You'll find them again later.",
+      message: "You can add friends once you've finished setting up.",
     });
   });
 });

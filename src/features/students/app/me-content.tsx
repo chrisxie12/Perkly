@@ -20,12 +20,11 @@ import { areasFor } from "@/lib/auth/roles";
 import { getMyPassPhotoPath, signPassPhoto } from "@/features/pass-photo/server";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { getMyStudentStatus } from "@/features/students/queries";
-import { verificationView } from "@/features/students/status";
 import { countUnreadChats } from "@/features/chat/queries";
 import { countFriendRequests } from "@/features/friends/queries";
 import { getCampusEnabled } from "@/features/campus/queries";
-import { getFeatureSwitches } from "@/features/platform/switches";
 import { getMyOnboarding } from "@/features/onboarding/state";
+import { getFriendsAccess } from "@/features/friends/access";
 
 const CARD = "overflow-hidden rounded-[1.375rem] bg-white shadow-[0_2px_10px_rgb(42_15_85/0.08)]";
 
@@ -58,13 +57,8 @@ export async function MeContent() {
     countFriendRequests(),
   ]);
   // Campus (C1): a row only while Campus is switched on.
-  const [campusOn, switches, social] = await Promise.all([
-    getCampusEnabled().then((c) => c.posts),
-    getFeatureSwitches(),
-    getMyOnboarding(),
-  ]);
+  const [campusOn, social, friendsOn] = await Promise.all([getCampusEnabled().then((c) => c.posts), getMyOnboarding(), getFriendsAccess()]);
   const photoUrl = await signPassPhoto(photoPath, 120);
-  const view = verificationView(status);
   const others = ctx ? areasFor(ctx).filter((a) => a !== "student") : [];
   const p = status.profile;
   const name = social?.display_name ?? ctx?.fullName ?? ctx?.firstName ?? "Your account";
@@ -97,7 +91,7 @@ export async function MeContent() {
       {/* Deals verification and the pass photo only matter while Deals are on. */}
       {/* The Deals verification card is gone from the social app; Verification stays in the list while Deals are on. */}
       <nav aria-label="Your account" className={`${CARD} mt-4`}>
-        {view === "verified" && switches.friends && (
+        {friendsOn && (
           <Row
             href="/student/friends"
             icon={Users}
