@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BadgeCheck, Bell, CalendarDays, GraduationCap, MessageCircle, Settings, Tag, User, Users, type LucideIcon } from "lucide-react";
 import { AreaShell } from "@/components/layout/area-shell";
+import { HeaderAction, ScreenHeader } from "@/components/student/screen-header";
 import { PushToggle } from "@/features/account/components/push-toggle";
-import { SubmitButton } from "@/features/auth/components/submit-button";
 import { markNotificationsRead } from "@/features/account/actions";
 import { getNotifications } from "@/features/redemptions/queries";
 import { notificationGroup, type NotificationGroup } from "@/lib/notifications/style";
@@ -77,25 +77,23 @@ export default async function StudentNotificationsPage() {
   return (
     <AreaShell area="student">
       <div className="max-w-2xl">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h1 className="font-serif text-[2rem] leading-tight font-black tracking-[-0.03em] text-ink-900">Notifications</h1>
-          <div className="flex items-center gap-1">
-            {fresh.length > 0 && (
-              <form action={markNotificationsRead}>
-                <SubmitButton size="sm" className="rounded-full bg-blue-900 text-white hover:bg-blue-800">
-                  Mark all read
-                </SubmitButton>
-              </form>
-            )}
-            <Link
-              href="/account/notifications/settings"
-              aria-label="Notification settings"
-              className="grid size-11 place-items-center rounded-full text-ink-700 hover:bg-blue-100"
-            >
-              <Settings className="size-5" aria-hidden />
-            </Link>
-          </div>
-        </div>
+        <ScreenHeader
+          title="Notifications"
+          actions={
+            <>
+              {fresh.length > 0 && (
+                <form action={markNotificationsRead}>
+                  <button type="submit" className="press h-10 rounded-full bg-blue-800 px-3.5 text-[0.8125rem] font-bold text-white">
+                    Mark all read
+                  </button>
+                </form>
+              )}
+              <HeaderAction href="/account/notifications/settings" label="Notification settings">
+                <Settings className="size-5" aria-hidden />
+              </HeaderAction>
+            </>
+          }
+        />
         <div className="mb-4 empty:hidden">
           <PushToggle vapidPublicKey={getVapidPublicKey()} compact />
         </div>

@@ -71,6 +71,7 @@ describe("menus by role", () => {
       "Campus areas",
       "Redemptions",
       "Problem reports",
+      "Post reports",
       "Student reports",
       "Chat reports",
       "Rating reports",

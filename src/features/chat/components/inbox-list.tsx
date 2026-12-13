@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BellOff, Search, Store, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ScreenHeader } from "@/components/student/screen-header";
 import { initials } from "@/features/students/app/format";
 import { filterInbox, type InboxFilter, type InboxItem } from "../inbox-model";
 
@@ -21,7 +22,13 @@ export function InboxList({
   showFriends,
   initialFilter = "all",
   showShops = true,
+  actions,
+  children,
 }: {
+  /** Buttons on the right of the purple header (New chat). */
+  actions?: React.ReactNode;
+  /** Shown between the header and the list (friend requests). */
+  children?: React.ReactNode;
   items: InboxItem[];
   showFriends: boolean;
   /** The Businesses filter, only while Deals are on. */
@@ -43,50 +50,53 @@ export function InboxList({
 
   return (
     <div>
-      <div
-        role="search"
-        className="flex h-12 items-center gap-2 rounded-full bg-white px-4 shadow-[0_2px_10px_rgb(42_15_85/0.08)] focus-within:ring-2 focus-within:ring-blue-500"
-      >
-        <Search className="size-5 shrink-0 text-ink-600" aria-hidden />
-        <label htmlFor="inbox-q" className="sr-only">
-          Search chats
-        </label>
-        <input
-          id="inbox-q"
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search chats"
-          className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-ink-900 placeholder:text-ink-600 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-        />
-        {q && (
-          <button
-            type="button"
-            onClick={() => setQ("")}
-            aria-label="Clear search"
-            className="grid size-8 place-items-center rounded-full text-ink-600"
-          >
-            <X className="size-4" aria-hidden />
-          </button>
-        )}
-      </div>
+      <ScreenHeader title="Chats" actions={actions}>
+        <div
+          role="search"
+          className="flex h-12 items-center gap-2 rounded-full bg-white px-4 focus-within:ring-4 focus-within:ring-lime-400"
+        >
+          <Search className="size-5 shrink-0 text-ink-600" aria-hidden />
+          <label htmlFor="inbox-q" className="sr-only">
+            Search chats
+          </label>
+          <input
+            id="inbox-q"
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search chats"
+            className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-ink-900 placeholder:text-ink-600 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          />
+          {q && (
+            <button
+              type="button"
+              onClick={() => setQ("")}
+              aria-label="Clear search"
+              className="grid size-8 place-items-center rounded-full text-ink-600"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+        </div>
 
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Show">
-        {filters.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            aria-pressed={filter === f.id}
-            onClick={() => setFilter(f.id)}
-            className={cn(
-              "min-h-9 shrink-0 rounded-full px-4 text-sm font-bold transition-colors",
-              filter === f.id ? "bg-blue-900 text-white" : "bg-blue-100 text-blue-900 hover:bg-blue-200",
-            )}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1" role="group" aria-label="Show">
+          {filters.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={filter === f.id}
+              onClick={() => setFilter(f.id)}
+              className={cn(
+                "min-h-9 shrink-0 rounded-full px-4 text-sm font-extrabold transition-colors",
+                filter === f.id ? "bg-lime-400 text-ink-900" : "bg-blue-800 text-white",
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </ScreenHeader>
+      {children}
 
       {shown.length === 0 ? (
         <p className="px-4 py-10 text-center text-[0.9375rem] text-ink-600">

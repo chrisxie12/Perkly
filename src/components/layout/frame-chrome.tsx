@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 
 /** Routes that take the whole screen: the camera scanner and the live pass. */
 const IMMERSIVE: Record<NavArea, string[]> = {
-  student: ["/student/scan", "/student/redeem/"],
+  // New post is a full purple screen of its own, like the design.
+  student: ["/student/scan", "/student/redeem/", "/student/new"],
   merchant: [],
   institution: [],
   admin: [],
@@ -23,7 +24,14 @@ export function isImmersive(area: NavArea, pathname: string) {
  * pages, such as /student, /student/map or /student/messages. Pages opened from those (a chat,
  * a deal, a shop, a ticket) have their own back button, so both bars step aside like in Snapchat.
  */
-export function showsTopBar(area: NavArea, pathname: string) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- same shape as showsTabs
+export function showsTopBar(area: NavArea, _pathname?: string) {
+  // Student screens draw their own purple header (ScreenHeader), so there is no shared top bar.
+  return area !== "student";
+}
+
+/** Students get the bottom tabs on the main screens; screens opened from them have a back button. */
+export function showsTabs(area: NavArea, pathname: string) {
   if (area !== "student") return true;
   return pathname.split("/").filter(Boolean).length <= 2;
 }
@@ -44,7 +52,7 @@ export function FrameChrome({
   const pathname = usePathname();
   if (isImmersive(area, pathname)) return <div className="flex min-h-dvh flex-col">{children}</div>;
   const topBar = showsTopBar(area, pathname);
-  const tabs = topBar;
+  const tabs = showsTabs(area, pathname);
   return (
     <div
       className={cn("flex min-h-dvh flex-col", area === "student" ? "bg-blue-50" : "bg-paper")}
@@ -59,14 +67,15 @@ export function FrameChrome({
     >
       {topBar ? (
         header
-      ) : (
+      ) : area === "student" && tabs ? null : (
         <div className={cn("pt-safe sticky top-0 z-30", area === "student" ? "bg-blue-50" : "bg-paper/85 backdrop-blur-xl")} aria-hidden />
       )}
       <div className="flex flex-1">
         {side}
         <main
           className={cn(
-            "mx-auto w-full max-w-5xl min-w-0 flex-1 px-4 pt-6 sm:px-5 md:pt-12 md:pb-12",
+            "mx-auto w-full max-w-5xl min-w-0 flex-1 px-4 sm:px-5 md:pt-12 md:pb-12",
+            area === "student" && tabs ? "pt-0" : "pt-6",
             tabs ? "pb-28" : "pb-[calc(env(safe-area-inset-bottom)+1.5rem)]",
           )}
         >

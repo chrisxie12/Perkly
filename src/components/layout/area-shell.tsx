@@ -16,7 +16,6 @@ import { getCampusEnabled } from "@/features/campus/queries";
 import { getFeatureSwitches } from "@/features/platform/switches";
 import { getMyOnboarding } from "@/features/onboarding/state";
 import { FrameChrome } from "./frame-chrome";
-import { StudentTopBar } from "./student-top-bar";
 
 async function navContext(area: NavArea): Promise<NavContext | null> {
   const ctx = await getUserContext();
@@ -58,27 +57,21 @@ export async function AreaFrame({ area, children }: { area: NavArea; children: R
               : "pt-safe sticky top-0 z-30 border-b border-ink-200/60 bg-white/75 backdrop-blur-xl backdrop-saturate-150"
           }
         >
-          {area === "student" ? (
-            <React.Suspense fallback={<div className="h-16" />}>
-              <StudentTopBar />
-            </React.Suspense>
-          ) : (
-            <div className="flex h-16 items-center justify-between gap-2 px-4 md:px-5">
-              <div className="flex items-center gap-3">
-                <Link href="/" aria-label="Perqly home" className="shrink-0 rounded-lg">
-                  <Logo />
-                </Link>
-                <span className="hidden rounded-full bg-ink-100 px-3 py-1 text-sm font-semibold text-ink-700 sm:inline">
-                  {AREA_TITLE[area]}
-                </span>
-              </div>
-              <div className="flex min-w-0 items-center gap-1">
-                <React.Suspense fallback={null}>
-                  <AccountBar />
-                </React.Suspense>
-              </div>
+          <div className="flex h-16 items-center justify-between gap-2 px-4 md:px-5">
+            <div className="flex items-center gap-3">
+              <Link href="/" aria-label="Perqly home" className="shrink-0 rounded-lg">
+                <Logo />
+              </Link>
+              <span className="hidden rounded-full bg-ink-100 px-3 py-1 text-sm font-semibold text-ink-700 sm:inline">
+                {AREA_TITLE[area]}
+              </span>
             </div>
-          )}
+            <div className="flex min-w-0 items-center gap-1">
+              <React.Suspense fallback={null}>
+                <AccountBar />
+              </React.Suspense>
+            </div>
+          </div>
         </header>
       }
       side={nav ? <SideNav nav={nav} /> : null}

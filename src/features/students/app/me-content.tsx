@@ -48,7 +48,7 @@ function Row({ href, icon: Icon, label, note }: { href: string; icon: typeof Bel
  * Profile and settings: the Me page and the panel that slides in from the left
  * (swipe right on Home, or tap the Perqly logo) both show exactly this.
  */
-export async function MeContent() {
+export async function MeContent({ withHeader = true }: { withHeader?: boolean } = {}) {
   const [ctx, status, photoPath, unreadChats, friendRequests] = await Promise.all([
     getUserContext(),
     getMyStudentStatus(),
@@ -65,41 +65,39 @@ export async function MeContent() {
 
   return (
     <>
-      <div className="flex items-center gap-3.5 pb-4">
-        {photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
-          <img src={photoUrl} alt="" className="size-16 shrink-0 rounded-full object-cover" />
-        ) : (
-          <span
-            className="grid size-16 shrink-0 place-items-center rounded-full bg-blue-900 font-serif text-2xl font-black text-lime-400 ring-4 ring-white"
-            aria-hidden
-          >
-            {name.slice(0, 1).toUpperCase()}
-          </span>
-        )}
-        <div className="min-w-0">
-          <p className="truncate font-serif text-[1.75rem] leading-tight font-black tracking-[-0.02em]">{name}</p>
-          <p className="text-sm text-ink-600">
-            {social?.username
-              ? `@${social.username}`
-              : p
-                ? [p.programme, p.level].filter(Boolean).join(", ") || p.institution_name
-                : "No school chosen yet"}
-          </p>
+      {withHeader && (
+        <div className="flex items-center gap-3.5 pb-4">
+          {photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
+            <img src={photoUrl} alt="" className="size-16 shrink-0 rounded-full object-cover" />
+          ) : (
+            <span
+              className="grid size-16 shrink-0 place-items-center rounded-full bg-blue-900 font-serif text-2xl font-black text-lime-400 ring-4 ring-white"
+              aria-hidden
+            >
+              {name.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="truncate font-serif text-[1.75rem] leading-tight font-black tracking-[-0.02em]">{name}</p>
+            <p className="text-sm text-ink-600">
+              {social?.username
+                ? `@${social.username}`
+                : p
+                  ? [p.programme, p.level].filter(Boolean).join(", ") || p.institution_name
+                  : "No school chosen yet"}
+            </p>
+          </div>
         </div>
-      </div>
-      {/* Deals verification and the pass photo only matter while Deals are on. */}
-      {/* The Deals verification card is gone from the social app; Verification stays in the list while Deals are on. */}
-      <nav aria-label="Your account" className={`${CARD} mt-4`}>
+      )}
+      <nav aria-label="Your account" className={`${CARD} ${withHeader ? "mt-4" : ""}`}>
         {friendsOn && (
           <Row
             href="/student/friends"
             icon={Users}
             label="Friends"
             note={
-              friendRequests > 0
-                ? `${friendRequests} new ${friendRequests === 1 ? "request" : "requests"}`
-                : "Classmates, shared deals and chats"
+              friendRequests > 0 ? `${friendRequests} new ${friendRequests === 1 ? "request" : "requests"}` : "Find people and your friends"
             }
           />
         )}

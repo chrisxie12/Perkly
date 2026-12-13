@@ -21,6 +21,7 @@ import {
   Menu,
   PenLine,
   PiggyBank,
+  Plus,
   MessageCircle,
   Star,
   QrCode,
@@ -247,6 +248,13 @@ export function BottomNav({ nav }: { nav: AreaNav }) {
   );
 }
 
+/** Puts the New post button in the middle of the tabs. */
+function withCompose(tabs: NavItem[], compose: string | undefined): (NavItem | "compose")[] {
+  if (!compose) return tabs;
+  const mid = Math.ceil(tabs.length / 2);
+  return [...tabs.slice(0, mid), "compose", ...tabs.slice(mid)];
+}
+
 /**
  * The students' bottom bar: a solid Perqly-purple dock. The open tab is lime (icon filled),
  * the rest are pale lilac.
@@ -258,7 +266,19 @@ function StudentDock({ nav, active }: { nav: AreaNav; active: string | null }) {
       className="theme-fixed fixed inset-x-3 bottom-[max(0.875rem,calc(env(safe-area-inset-bottom)+0.375rem))] z-30 mx-auto max-w-md rounded-[1.875rem] bg-blue-900 px-1 shadow-[0_10px_28px_rgb(20_8_43/0.28)] md:hidden"
     >
       <ul className="grid h-[4.5rem] auto-cols-fr grid-flow-col items-center">
-        {nav.tabs.slice(0, 5).map((it) => {
+        {withCompose(nav.tabs.slice(0, 4), nav.compose).map((it) => {
+          if (it === "compose")
+            return (
+              <li key="compose" className="flex justify-center">
+                <Link
+                  href={nav.compose ?? "/student"}
+                  aria-label="New post"
+                  className="-mt-8 grid size-[3.625rem] place-items-center rounded-[1.25rem] border-4 border-blue-50 bg-lime-400 text-ink-900 shadow-[0_6px_16px_rgb(42_15_85/0.3)] active:scale-95"
+                >
+                  <Plus className="size-7" strokeWidth={3} aria-hidden />
+                </Link>
+              </li>
+            );
           const Icon = ICONS[it.icon];
           const current = active === it.key;
           return (
