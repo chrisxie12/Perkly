@@ -4,18 +4,12 @@ import Link from "next/link";
 import {
   Repeat,
   BookOpen,
-  Heart,
   MessageCircle,
-  BadgeCheck,
   Bell,
-  Building2,
-  Camera,
   ChevronRight,
   Download,
-  Hourglass,
   LockKeyhole,
   Megaphone,
-  ShieldCheck,
   Smartphone,
   UserRound,
   Users,
@@ -27,7 +21,6 @@ import { getMyPassPhotoPath, signPassPhoto } from "@/features/pass-photo/server"
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { getMyStudentStatus } from "@/features/students/queries";
 import { verificationView } from "@/features/students/status";
-import { formatDate } from "@/features/students/components/status-card";
 import { countUnreadChats } from "@/features/chat/queries";
 import { countFriendRequests } from "@/features/friends/queries";
 import { getCampusEnabled } from "@/features/campus/queries";
@@ -75,54 +68,6 @@ export async function MeContent() {
   const others = ctx ? areasFor(ctx).filter((a) => a !== "student") : [];
   const p = status.profile;
   const name = social?.display_name ?? ctx?.fullName ?? ctx?.firstName ?? "Your account";
-  const deals = switches.deals;
-  const school = p?.institution_short_name ?? "your school";
-
-  const card =
-    view === "verified" ? (
-      <div className="flex items-start gap-3 rounded-2xl bg-emerald-50 p-4 text-emerald-800">
-        <BadgeCheck className="size-5 shrink-0" aria-hidden />
-        <div>
-          <b className="block">Verified {school} student</b>
-          <p className="text-sm text-ink-700">
-            {p?.verified_until ? `Valid until ${formatDate(p.verified_until)}.` : "Your verification is active."}
-          </p>
-        </div>
-      </div>
-    ) : view === "pending" ? (
-      <Link href="/student/verify" className="flex items-start gap-3 rounded-2xl bg-orange-50 p-4 text-orange-800">
-        <Hourglass className="size-5 shrink-0" aria-hidden />
-        <div>
-          <b className="block">Waiting for review</b>
-          <p className="text-sm text-ink-700">
-            {status.application?.submitted_at
-              ? `Sent ${formatDate(status.application.submitted_at)}.`
-              : "Your application is with Perqly's reviewers."}
-          </p>
-        </div>
-      </Link>
-    ) : (
-      <Link
-        href={view === "needs_profile" ? "/student/profile" : "/student/verify"}
-        className="flex items-start gap-3 rounded-2xl bg-blue-50 p-4 text-blue-800"
-      >
-        <ShieldCheck className="size-5 shrink-0" aria-hidden />
-        <div>
-          <b className="block">
-            {view === "expired"
-              ? "Verification expired"
-              : view === "resubmit"
-                ? "Changes requested"
-                : view === "rejected"
-                  ? "Not approved"
-                  : "Not verified yet"}
-          </b>
-          <p className="text-sm text-ink-700">
-            {view === "needs_profile" ? "Choose your school to start." : "Get verified to redeem deals."}
-          </p>
-        </div>
-      </Link>
-    );
 
   return (
     <>
@@ -150,16 +95,8 @@ export async function MeContent() {
         </div>
       </div>
       {/* Deals verification and the pass photo only matter while Deals are on. */}
-      {deals && card}
+      {/* The Deals verification card is gone from the social app; Verification stays in the list while Deals are on. */}
       <nav aria-label="Your account" className={`${CARD} mt-4`}>
-        {deals && (
-          <Row
-            href="/student/me/photo"
-            icon={Camera}
-            label="Photo for your pass"
-            note={photoUrl ? "Added" : "Not added yet. Cashiers use it to check it's you"}
-          />
-        )}
         {view === "verified" && switches.friends && (
           <Row
             href="/student/friends"
@@ -172,28 +109,16 @@ export async function MeContent() {
             }
           />
         )}
-        {deals && <Row href="/student/favourites" icon={Heart} label="Saved shops" />}
         <Row href="/student/resources" icon={BookOpen} label="Student resources" note="Free tools, courses and opportunities" />
         {campusOn && <Row href="/student/campus" icon={Megaphone} label="Campus" note="Announcements from your school's organisations" />}
         <Row href="/student/messages" icon={MessageCircle} label="Chats" note={unreadChats > 0 ? `${unreadChats} unread` : undefined} />
-        {deals && (
-          <>
-            <Row href="/student/profile" icon={Building2} label="School details" note={p ? p.institution_name : "Choose your school"} />
-            <Row href="/student/verify" icon={BadgeCheck} label="Verification" />
-          </>
-        )}
         <Row href="/account" icon={UserRound} label="Name and account" note="Your name, sign-in and dark mode" />
         <Row href="/student/notifications" icon={Bell} label="Notifications" />
       </nav>
       <p className="mt-6 mb-2 text-xs font-bold text-ink-600">Perqly</p>
       <nav aria-label="About Perqly" className={CARD}>
         <Row href="/install" icon={Smartphone} label="Add Perqly to your home screen" />
-        <Row
-          href="/privacy"
-          icon={LockKeyhole}
-          label={deals ? "Privacy and your ID photos" : "Privacy"}
-          note={deals ? "Deleted 30 days after the decision" : undefined}
-        />
+        <Row href="/privacy" icon={LockKeyhole} label="Privacy" />
         <Row href="/account" icon={Download} label="Download your data" />
       </nav>
       {others.length > 0 && (

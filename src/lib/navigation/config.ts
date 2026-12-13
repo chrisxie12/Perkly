@@ -205,31 +205,15 @@ export function routeAccess(path: string, n: NavContext): RouteDecision {
 
 // Menus -------------------------------------------------------------------------------
 function studentNav(n: NavContext): AreaNav {
-  const deals = n.deals !== false;
-  const view = n.verification ?? null;
-  const verified = view === "verified";
-  const needsAction = view !== null && ["needs_profile", "apply", "resubmit", "rejected", "expired"].includes(view);
-  // Bottom bar (the social app): Home, Campus (while it's switched on), Chats and Profile.
-  // Deal places (Explore, My Deals, Scan, Saved shops, Problem reports) only show while
-  // Deals are switched on, and then in the menu, not the bottom bar.
-  const home = item("deals", "Home", "/student", "home", deals ? ["/student", "/student/offers*", "/student/merchants*"] : ["/student"]);
-  const chats = item("messages", "Chats", "/student/messages", "chat", ["/student/messages*"]);
-  const me = item("me", "Profile", "/student/me", "user", ["/student/me*"], needsAction ? "dot" : undefined);
+  // The social app. Bottom bar: Home, Campus (while it's switched on), Chats and Profile.
+  // Deal places (Explore, My Deals, Scan, Saved shops, Problem reports, Verification, Bookings)
+  // are gone from the student menus.
   const tabs = [
-    home,
-    // Only while Campus is switched on.
+    item("deals", "Home", "/student", "home", ["/student"]),
     ...(n.campus ? [item("campus", "Campus", "/student/campus", "cap", ["/student/campus*"])] : []),
-    chats,
-    me,
+    item("messages", "Chats", "/student/messages", "chat", ["/student/messages*"]),
+    item("me", "Profile", "/student/me", "user", ["/student/me*"]),
   ];
-  const scan = item(
-    "scan",
-    "Scan to redeem",
-    "/student/scan",
-    "scan",
-    ["/student/scan*", "/student/redeem*"],
-    verified ? undefined : "lock",
-  );
   return {
     area: "student",
     label: AREA_TITLE.student,
@@ -243,18 +227,6 @@ function studentNav(n: NavContext): AreaNav {
           item("notifications", "Notifications", "/student/notifications", "bell", ["/student/notifications*"]),
           ...(n.friends ? [item("friends", "Friends", "/student/friends", "users", ["/student/friends*"])] : []),
           item("resources", "Resources", "/student/resources", "book", ["/student/resources*"]),
-          ...(deals
-            ? [
-                item("map", "Explore", "/student/map", "compass", ["/student/map*"]),
-                item("savings", "My Deals", "/student/history", "heart", ["/student/history*"]),
-                scan,
-                item("saved", "Saved shops", "/student/favourites", "heart", ["/student/favourites*"]),
-                item("problems", "Problem reports", "/student/problems", "inbox", ["/student/problems*"]),
-                item("details", "School details", "/student/profile", "building", ["/student/profile*"]),
-                item("verify", "Verification", "/student/verify", "badge", ["/student/verify*"]),
-              ]
-            : []),
-          ...(n.bookings ? [item("bookings", "Bookings", "/student/bookings", "calendar", ["/student/bookings*"])] : []),
         ],
       },
     ],

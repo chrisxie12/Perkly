@@ -112,11 +112,6 @@ describe("Deals pages answer not found while Deals are paused", () => {
 
 describe("student navigation", () => {
   const student: NavContext = { ctx, verification: "verified" };
-  it("shows the deal places while Deals are on", () => {
-    expect(hrefs({ ...student, deals: true })).toEqual(
-      expect.arrayContaining(["/student/map", "/student/history", "/student/favourites", "/student/problems", "/student/scan"]),
-    );
-  });
   it("hides Explore, My Deals, Saved shops, Problem reports and Scan while Deals are off", () => {
     const off = hrefs({ ...student, deals: false });
     for (const href of ["/student/map", "/student/history", "/student/favourites", "/student/problems", "/student/scan"]) {
@@ -129,9 +124,19 @@ describe("student navigation", () => {
     );
     expect(hrefs({ ...student, deals: false })).not.toContain("/student/verify");
   });
-  it("hides Bookings by its own switch", () => {
-    expect(hrefs({ ...student, deals: true, bookings: false })).not.toContain("/student/bookings");
-    expect(hrefs({ ...student, deals: true, bookings: true })).toContain("/student/bookings");
+  it("never shows the deal places, even while Deals are on", () => {
+    const on = hrefs({ ...student, deals: true, bookings: true });
+    for (const href of [
+      "/student/map",
+      "/student/history",
+      "/student/favourites",
+      "/student/problems",
+      "/student/scan",
+      "/student/verify",
+      "/student/bookings",
+    ]) {
+      expect(on).not.toContain(href);
+    }
   });
 });
 

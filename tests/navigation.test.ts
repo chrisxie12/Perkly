@@ -38,22 +38,10 @@ describe("menus by role", () => {
   it("gives students Home, Chats and Profile, plus Campus when it's switched on", () => {
     expect(labels("student", student)).toEqual(["Home", "Chats", "Profile"]);
     expect(labels("student", { ...student, campus: true })).toEqual(["Home", "Campus", "Chats", "Profile"]);
-    // Deal places live in the menu, not the tabs, and only while Deals are on.
+    // Deal places are gone from the student app.
     const sidebar = navFor("student", student).groups.flatMap((g) => g.items.map((i) => i.key));
     expect(sidebar).toContain("me");
-    expect(sidebar).toContain("scan");
-  });
-
-  it("marks Scan locked and Me needing attention until the student is verified", () => {
-    const meIn = (n: NavContext) =>
-      navFor("student", n)
-        .groups.flatMap((g) => g.items)
-        .find((i) => i.key === "me");
-    const items = navFor("student", { ctx: ctx(), verification: "apply" }).groups.flatMap((g) => g.items);
-    expect(items.find((t) => t.key === "scan")?.badge).toBe("lock");
-    expect(meIn({ ctx: ctx(), verification: "apply" })?.badge).toBe("dot");
-    expect(meIn({ ctx: ctx(), verification: "pending" })?.badge).toBeUndefined();
-    expect(navFor("student", student).tabs.every((t) => !t.badge)).toBe(true);
+    expect(sidebar).not.toContain("scan");
   });
 
   it("gives business managers the five business tabs, and hides live-only tabs before approval", () => {
@@ -155,8 +143,6 @@ describe("active tab", () => {
   it("highlights the parent tab on nested pages", () => {
     const s = navFor("student", student).tabs;
     expect(activeIn(s, "/student")).toBe("deals");
-    expect(activeIn(s, "/student/offers/123")).toBe("deals");
-    expect(activeIn(s, "/student/merchants/fresh-fade")).toBe("deals");
     expect(activeIn(s, "/student/messages/abc")).toBe("messages");
     expect(activeIn(s, "/student/me/photo")).toBe("me");
     const m = navFor("merchant", owner).tabs;
