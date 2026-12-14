@@ -571,7 +571,7 @@ export function ChatRoom({
   const who = (m: RoomMessage | undefined) => (m?.mine ? "You" : otherName);
 
   return (
-    <div className="flex min-h-[calc(100dvh-15rem)] flex-col md:min-h-[calc(100dvh-12rem)]">
+    <div className="flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-9.5rem)] flex-col md:min-h-[calc(100dvh-12rem)]">
       {pinned && (
         <button
           type="button"
